@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#effaf8">
+    <title>ANUKRAMA | Digital Clinic Queue Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #173b4a;
+            --muted: #617985;
+            --teal: #0d8b83;
+            --deep-teal: #08736f;
+            --mint: #e5f6f2;
+            --line: #deebe8;
+            --paper: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at 85% 12%, rgba(153, 225, 213, .34), transparent 28rem),
+                linear-gradient(145deg, #f6fbfa 0%, #edf7f5 100%);
+            color: var(--ink);
+            font-family: "DM Sans", Arial, sans-serif;
+            min-height: 100vh;
+        }
+        a { color: inherit; text-decoration: none; }
+        .shell { width: min(1140px, calc(100% - 40px)); margin: auto; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
+        .brand { display: inline-flex; align-items: center; gap: 11px; font: 800 20px "Manrope", sans-serif; letter-spacing: .08em; }
+        .brand-mark {
+            width: 38px; height: 38px; display: grid; place-items: center;
+            border-radius: 13px; background: var(--teal); color: white;
+            font: 700 27px "DM Sans", sans-serif; box-shadow: 0 8px 18px #0d8b8333;
+        }
+        .top-link { color: var(--deep-teal); font-weight: 700; }
+        .hero { display: grid; grid-template-columns: 1.12fr .88fr; gap: 54px; align-items: center; padding: 54px 0 78px; }
+        .eyebrow { color: var(--teal); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+        h1 { max-width: 670px; margin: 17px 0; font: 800 clamp(38px, 5vw, 62px)/1.08 "Manrope", sans-serif; letter-spacing: -.045em; }
+        .hero-copy { max-width: 590px; color: var(--muted); font-size: 17px; line-height: 1.75; }
+        .hero-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; color: #47716e; font-size: 13px; font-weight: 700; }
+        .hero-note span { width: 8px; height: 8px; border-radius: 50%; background: #45b69d; }
+        .art-card {
+            min-height: 330px; display: grid; place-items: center; position: relative;
+            border: 1px solid #d6ebe6; border-radius: 34px;
+            background: linear-gradient(150deg, #dff4ef, #f9fdfc 72%);
+            box-shadow: 0 25px 60px #225f5915; overflow: hidden;
+        }
+        .art-card::before, .art-card::after { content: ""; position: absolute; border-radius: 50%; background: #bfe8df; opacity: .6; }
+        .art-card::before { width: 245px; height: 245px; top: -90px; right: -45px; }
+        .art-card::after { width: 170px; height: 170px; bottom: -95px; left: -45px; }
+        .clinic-illustration { z-index: 1; width: min(78%, 320px); filter: drop-shadow(0 14px 18px #1a635322); }
+        .portals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 38px; }
+        .portal {
+            min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;
+            padding: 23px; border: 1px solid var(--line); border-radius: 22px;
+            background: var(--paper); box-shadow: 0 12px 30px #1c5a5410;
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        }
+        .portal:hover { transform: translateY(-3px); border-color: #a6d9cf; box-shadow: 0 18px 38px #1c5a5418; }
+        .portal-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--mint); color: var(--teal); font-weight: 800; }
+        .portal h2 { margin: 18px 0 5px; font: 700 18px "Manrope", sans-serif; }
+        .portal p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .portal-arrow { align-self: flex-end; color: var(--teal); font-size: 20px; font-weight: 700; }
+        footer { padding: 0 0 30px; color: #738991; font-size: 12px; }
+        @media (max-width: 800px) {
+            .hero { grid-template-columns: 1fr; gap: 30px; padding-top: 30px; }
+            .art-card { min-height: 260px; }
+        }
+        @media (max-width: 540px) {
+            .shell { width: min(100% - 28px, 1140px); }
+            .topbar { padding: 19px 0; }
+            .hero { padding: 25px 0 45px; }
+            .portals { grid-template-columns: 1fr; }
+            .portal { min-height: 155px; }
+            .top-link { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="shell topbar">
+        <a class="brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span>ANUKRAMA</span>
+        </a>
+        <a class="top-link" href="{{ url_for('patient_register') }}">Create a patient account</a>
+    </header>
+
+    <main class="shell">
+        <section class="hero">
+            <div>
+                <div class="eyebrow">Digital clinic queue management</div>
+                <h1>Care that moves in the right order.</h1>
+                <p class="hero-copy">
+                    A calmer clinic visit starts with a clearer queue. ANUKRAMA connects
+                    patients and care teams with a simple, organised digital experience.
+                </p>
+                <div class="hero-note"><span></span> Thoughtful care. Better-coordinated visits.</div>
+                <div class="portals">
+                    <a class="portal" href="{{ url_for('patient_login') }}">
+                        <span class="portal-icon" aria-hidden="true">P</span>
+                        <div>
+                            <h2>Patient Portal</h2>
+                            <p>Sign in or register to begin your clinic journey.</p>
+                        </div>
+                        <span class="portal-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="portal" href="{{ url_for('doctor_login') }}">
+                        <span class="portal-icon" aria-hidden="true">D</span>
+                        <div>
+                            <h2>Doctor Portal</h2>
+                            <p>Access your clinical workspace securely.</p>
+                        </div>
+                        <span class="portal-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </div>
+            <div class="art-card" aria-label="Illustration of a connected healthcare clinic">
+                <svg class="clinic-illustration" viewBox="0 0 360 290" role="img" aria-hidden="true">
+                    <rect x="62" y="101" width="236" height="148" rx="18" fill="#fff"/>
+                    <path d="M52 105 180 34l128 71" fill="#fff" stroke="#69b9aa" stroke-width="8" stroke-linejoin="round"/>
+                    <path d="M91 249v-73h57v73M179 140h39v40h-39zM240 140h30v35h-30z" fill="#dcf3ee"/>
+                    <path d="M187 160h23M198.5 148.5v23" stroke="#138d83" stroke-width="6" stroke-linecap="round"/>
+                    <rect x="157" y="194" width="47" height="55" rx="5" fill="#b9e7dc"/>
+                    <path d="M81 119h198" stroke="#e6f5f1" stroke-width="6"/>
+                    <circle cx="281" cy="68" r="24" fill="#b5e3d9"/>
+                    <path d="M281 56v24M269 68h24" stroke="#138d83" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="63" cy="68" r="10" fill="#82cdbd"/>
+                    <circle cx="307" cy="207" r="9" fill="#82cdbd"/>
+                    <path d="M42 249h275" stroke="#72b9aa" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M112 226h16M232 226h16" stroke="#8acfc0" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+            </div>
+        </section>
+        <footer>© ANUKRAMA · Digital Clinic Queue Management System</footer>
+    </main>
+</body>
+</html>

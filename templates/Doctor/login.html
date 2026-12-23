@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#effaf8">
+    <title>Doctor Login | ANUKRAMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-login.css') }}">
+</head>
+<body>
+    <main class="auth-shell doctor-shell">
+        <section class="auth-aside doctor-aside">
+            <a class="brand brand-light" href="{{ url_for('home') }}">
+                <span class="brand-mark" aria-hidden="true">+</span>
+                <span>ANUKRAMA</span>
+            </a>
+            <div class="aside-copy">
+                <span class="eyebrow">Doctor portal</span>
+                <h1>More focus on care. Less friction in the day.</h1>
+                <p>Every Second Matters. Every Patient Counts.</p>
+            </div>
+            <div class="doctor-art" aria-hidden="true">
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+                <div class="doctor-cross">+</div>
+                <span class="orbit-dot"></span>
+            </div>
+            <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
+        </section>
+
+        <section class="auth-main">
+            <div class="mobile-brand">
+                <a class="brand" href="{{ url_for('home') }}">
+                    <span class="brand-mark" aria-hidden="true">+</span>
+                    <span>ANUKRAMA</span>
+                </a>
+            </div>
+            <div class="auth-card">
+                <div class="mobile-eyebrow">Doctor Portal</div>
+                <div class="welcome-icon" aria-hidden="true">D</div>
+                <p class="eyebrow desktop-eyebrow">Doctor Portal</p>
+                <h2>Welcome back</h2>
+                <p class="subheading">Sign in to access your clinical workspace.</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-list" aria-live="polite">
+                            {% for category, message in messages %}
+                                <p class="flash flash-{{ category }}">{{ message }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form method="post" action="{{ url_for('doctor_login') }}" class="auth-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <label for="doctor_id">Doctor ID</label>
+                    <input id="doctor_id" name="doctor_id" type="text"
+                           placeholder="For example, DOC001" maxlength="10"
+                           autocomplete="username" required>
+
+                    <label for="password">Password</label>
+                    <div class="password-wrap">
+                        <input id="password" name="password" type="password"
+                               placeholder="Enter your password" autocomplete="current-password"
+                               required>
+                        <button class="password-toggle" type="button" data-password-toggle
+                                aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+
+                    <button class="primary-button" type="submit">Sign in to Doctor Portal</button>
+                </form>
+                <p class="privacy-note"><span aria-hidden="true">✓</span> Secure access for authorised care teams.</p>
+                <a class="back-link back-mobile" href="{{ url_for('home') }}">← Back to Home</a>
+            </div>
+            <footer class="auth-footer">© ANUKRAMA · Digital Clinic Queue Management System</footer>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='JavaScript/patient-login.js') }}" defer></script>
+</body>
+</html>

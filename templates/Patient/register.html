@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#effaf8">
+    <title>Patient Registration | ANUKRAMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-register.css') }}">
+</head>
+<body>
+    <header class="register-header">
+        <a class="brand" href="{{ url_for('home') }}">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span>ANUKRAMA</span>
+        </a>
+        <a class="header-link" href="{{ url_for('patient_login') }}">Already registered? Sign in</a>
+    </header>
+
+    <main class="register-shell">
+        <section class="register-intro">
+            <div>
+                <p class="eyebrow">Patient portal · New account</p>
+                <h1>Let’s get you ready for your visit.</h1>
+                <p class="intro-copy">
+                    Share a few details to create your patient account and make your clinic visit more organised.
+                </p>
+            </div>
+            <div class="secure-note"><span aria-hidden="true">✓</span> Your information is handled with care.</div>
+        </section>
+
+        <section class="form-card">
+            <div class="form-card-heading">
+                <div>
+                    <h2>Patient registration</h2>
+                    <p>Fields marked with <span aria-hidden="true">*</span> are required.</p>
+                </div>
+                <span class="step-indicator">01 <i>/</i> 01</span>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-list" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="flash flash-{{ category }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="post" action="{{ url_for('patient_register') }}" id="patient-registration-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <fieldset class="form-section">
+                    <legend><span class="section-number">01</span> Personal information</legend>
+                    <div class="form-grid">
+                        <div class="field field-wide">
+                            <label for="full_name">Full name <span>*</span></label>
+                            <input id="full_name" name="full_name" type="text" maxlength="100"
+                                   autocomplete="name" value="{{ form_data.get('full_name', '') }}"
+                                   placeholder="Enter your full name" required>
+                        </div>
+                        <div class="field">
+                            <label for="date_of_birth">Date of birth <span>*</span></label>
+                            <input id="date_of_birth" name="date_of_birth" type="date"
+                                   max="{{ today }}" value="{{ form_data.get('date_of_birth', '') }}"
+                                   autocomplete="bday" required>
+                        </div>
+                        <div class="field">
+                            <label for="age">Age</label>
+                            <div class="age-wrap">
+                                <input id="age" type="text" value="{{ age if age is not none else '' }}"
+                                       placeholder="Calculated from date of birth" readonly>
+                                <span>years</span>
+                            </div>
+                            <small>Calculated automatically; it is not stored separately.</small>
+                        </div>
+                        <div class="field">
+                            <label for="gender">Gender <span>*</span></label>
+                            <select id="gender" name="gender" required>
+                                <option value="">Select gender</option>
+                                <option value="Male" {% if form_data.get('gender') == 'Male' %}selected{% endif %}>Male</option>
+                                <option value="Female" {% if form_data.get('gender') == 'Female' %}selected{% endif %}>Female</option>
+                                <option value="Other" {% if form_data.get('gender') == 'Other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="phone">Phone number <span>*</span></label>
+                            <input id="phone" name="phone" type="tel" inputmode="numeric"
+                                   pattern="[0-9]{7,15}" minlength="7" maxlength="15"
+                                   autocomplete="tel" value="{{ form_data.get('phone', '') }}"
+                                   placeholder="7 to 15 digits" required>
+                            <small>This will be your initial password.</small>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend><span class="section-number">02</span> Complete address</legend>
+                    <div class="field">
+                        <label for="address">Complete address <span>*</span></label>
+                        <textarea id="address" name="address" rows="4" maxlength="150"
+                                  placeholder="Enter your complete address (up to 150 characters)"
+                                  required>{{ form_data.get('address', '') }}</textarea>
+                        <div class="field-foot">
+                            <small>Stored in the existing address field.</small>
+                            <small><span id="address-count">{{ form_data.get('address', '')|length }}</span>/150</small>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend><span class="section-number">03</span> Parent or guardian information</legend>
+                    <p class="section-help">Guardian details are required for every patient.</p>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="guardian_name">Guardian full name <span>*</span></label>
+                            <input id="guardian_name" name="guardian_name" type="text" maxlength="100"
+                                   value="{{ form_data.get('guardian_name', '') }}"
+                                   placeholder="Enter guardian name" required>
+                        </div>
+                        <div class="field">
+                            <label for="guardian_phone">Guardian phone number <span>*</span></label>
+                            <input id="guardian_phone" name="guardian_phone" type="tel"
+                                   inputmode="numeric" pattern="[0-9]{7,15}" minlength="7"
+                                   maxlength="15" value="{{ form_data.get('guardian_phone', '') }}"
+                                   placeholder="7 to 15 digits" required>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <aside class="password-notice">
+                    <span class="notice-icon" aria-hidden="true">i</span>
+                    <p>
+                        <strong>Your registered phone number is your initial password.</strong>
+                        It is securely hashed before it is stored. Keep your Patient ID and phone number private.
+                    </p>
+                </aside>
+
+                <button class="submit-button" type="submit">
+                    Create patient account <span aria-hidden="true">→</span>
+                </button>
+                <p class="form-terms">By registering, you confirm that the information above is accurate.</p>
+            </form>
+        </section>
+
+        <footer class="register-footer">
+            <a href="{{ url_for('home') }}">← Back to Home</a>
+            <span>© ANUKRAMA</span>
+        </footer>
+    </main>
+    <script src="{{ url_for('static', filename='JavaScript/patient-register.js') }}" defer></script>
+</body>
+</html>

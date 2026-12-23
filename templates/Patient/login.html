@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#effaf8">
+    <title>Patient Login | ANUKRAMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-login.css') }}">
+</head>
+<body>
+    <main class="auth-shell">
+        <section class="auth-aside patient-aside">
+            <a class="brand brand-light" href="{{ url_for('home') }}">
+                <span class="brand-mark" aria-hidden="true">+</span>
+                <span>ANUKRAMA</span>
+            </a>
+            <div class="aside-copy">
+                <span class="eyebrow">Patient portal</span>
+                <h1>Your care journey, thoughtfully organised.</h1>
+                <p>Order in Every Queue, Care in Every Visit.</p>
+            </div>
+            <div class="aside-decoration" aria-hidden="true">
+                <span class="pulse pulse-one"></span>
+                <span class="pulse pulse-two"></span>
+                <span class="pulse pulse-three"></span>
+                <span class="plus-sign">+</span>
+            </div>
+            <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
+        </section>
+
+        <section class="auth-main">
+            <div class="mobile-brand">
+                <a class="brand" href="{{ url_for('home') }}">
+                    <span class="brand-mark" aria-hidden="true">+</span>
+                    <span>ANUKRAMA</span>
+                </a>
+            </div>
+            <div class="auth-card">
+                <div class="mobile-eyebrow">Patient Portal</div>
+                <div class="welcome-icon" aria-hidden="true">P</div>
+                <p class="eyebrow desktop-eyebrow">Patient Portal</p>
+                <h2>Welcome back</h2>
+                <p class="subheading">Sign in to continue to your patient account.</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-list" aria-live="polite">
+                            {% for category, message in messages %}
+                                <p class="flash flash-{{ category }}">{{ message }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form method="post" action="{{ url_for('patient_login') }}" class="auth-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <label for="patient_id">Patient ID</label>
+                    <input id="patient_id" name="patient_id" type="text"
+                           placeholder="For example, P001" maxlength="10"
+                           autocomplete="username" required>
+
+                    <div class="label-row">
+                        <label for="password">Password</label>
+                    </div>
+                    <div class="password-wrap">
+                        <input id="password" name="password" type="password"
+                               placeholder="Enter your password" autocomplete="current-password"
+                               required>
+                        <button class="password-toggle" type="button" data-password-toggle
+                                aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+
+                    <button class="primary-button" type="submit">Sign in to Patient Portal</button>
+                </form>
+
+                <p class="register-prompt">
+                    New patient?
+                    <a href="{{ url_for('patient_register') }}">Register here</a>
+                </p>
+                <a class="back-link back-mobile" href="{{ url_for('home') }}">← Back to Home</a>
+                <p class="privacy-note"><span aria-hidden="true">✓</span> Your account information is protected.</p>
+            </div>
+            <footer class="auth-footer">© ANUKRAMA · Digital Clinic Queue Management System</footer>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='JavaScript/patient-login.js') }}" defer></script>
+</body>
+</html>
