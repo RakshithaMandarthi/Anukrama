@@ -23,93 +23,73 @@
         html { scroll-behavior: smooth; }
         body {
             margin: 0;
-            background:
-                radial-gradient(circle at 85% 12%, rgba(176, 216, 235, .32), transparent 28rem),
-                linear-gradient(145deg, #f8fbfd 0%, #eef5f9 100%);
+            background: linear-gradient(145deg, #f8fbfd 0%, #eef5f9 100%);
             color: var(--ink);
             font-family: "DM Sans", Arial, sans-serif;
             min-height: 100vh;
         }
         a { color: inherit; text-decoration: none; }
-        .shell { width: min(1140px, calc(100% - 40px)); margin: auto; }
+        .shell { width: 100%; margin: 0; }
         .topbar {
-            position: sticky; top: 0; z-index: 10;
+            position: absolute; top: 0; left: 0; z-index: 10;
             display: flex; align-items: center; justify-content: space-between;
             width: 100%; padding: 5px max(20px, calc((100% - 1140px) / 2));
-            border-bottom: 1px solid rgba(214, 228, 237, .82);
-            background: rgba(250, 252, 254, .88);
-            box-shadow: 0 8px 26px rgba(31, 71, 98, .07);
-            backdrop-filter: blur(14px);
+            background: linear-gradient(180deg, rgba(5, 24, 45, .34), transparent);
         }
         .brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
         .brand-logo {
-            display: block; width: 180px; height: 96px;
-            object-fit: cover; object-position: center top;
-            mix-blend-mode: multiply;
+            display: block; width: 154px; height: 82px;
+            object-fit: cover; object-position: center top; mix-blend-mode: screen;
         }
-        .topbar-nav { display: flex; align-items: center; gap: 10px; }
-        .nav-action {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 11px 15px; border: 1px solid var(--line); border-radius: 13px;
-            background: rgba(255, 255, 255, .86); color: var(--deep-teal);
-            font-size: 13px; font-weight: 700;
-            box-shadow: 0 4px 12px rgba(31, 71, 98, .04);
-            transition: transform .22s ease, background-color .22s ease, color .22s ease, box-shadow .22s ease;
-        }
-        .nav-action:hover { transform: translateY(-2px); background: var(--deep-teal); color: #fff; box-shadow: 0 10px 22px rgba(8, 107, 134, .2); }
-        .nav-action:active { transform: translateY(0) scale(.98); }
-        .nav-arrow { transition: transform .22s ease; }
-        .nav-action:hover .nav-arrow { transform: translateX(3px); }
         a:focus-visible { outline: 3px solid rgba(8, 127, 156, .48); outline-offset: 4px; }
         .hero {
-            display: grid; grid-template-columns: 1fr; align-items: center;
-            padding: 54px 0 52px; position: relative; isolation: isolate;
+            position: relative; isolation: isolate; display: flex; align-items: center;
+            width: 100%; min-height: 100vh; min-height: 100svh;
+            padding: 116px 24px 48px;
         }
-        .hero-content { width: 56%; max-width: 670px; }
+        .hero-content { width: min(100%, 1080px); margin: auto; text-align: center; }
         .hero-background {
-            position: absolute; z-index: -1; top: -42px; bottom: 5px; right: 0;
-            width: min(68vw, 800px); overflow: hidden;
-            opacity: .78;
-            mask-image: radial-gradient(ellipse at 68% 48%, #000 35%, transparent 100%);
+            position: absolute; z-index: -1; inset: 0; overflow: hidden;
             pointer-events: none;
         }
         .hero-background::before {
-            content: ""; position: absolute; inset: -2%;
-            background: url("{{ url_for('static', filename='images/hospital.jpeg') }}") center 55% / cover no-repeat;
-            transform: scale(1);
+            content: ""; position: absolute; inset: 0;
+            background: url("{{ url_for('static', filename='images/hospital.jpeg') }}") center / cover no-repeat;
         }
         .hero-background::after {
             content: ""; position: absolute; inset: 0;
             background:
-                linear-gradient(90deg, rgba(248, 251, 253, .995) 0%, rgba(248, 251, 253, .995) 55%, rgba(248, 251, 253, .88) 80%, rgba(248, 251, 253, .62) 100%),
-                linear-gradient(0deg, #eef5f9 0%, rgba(238, 245, 249, .12) 25%, rgba(248, 251, 253, .06) 78%, #f8fbfd 100%);
+                linear-gradient(180deg, rgba(5, 24, 45, .42) 0%, rgba(5, 24, 45, .28) 48%, rgba(5, 24, 45, .72) 100%),
+                linear-gradient(90deg, rgba(7, 37, 65, .34), rgba(7, 37, 65, .08) 58%, rgba(7, 37, 65, .26));
         }
-        .eyebrow { color: var(--teal); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-        h1 { max-width: 670px; margin: 17px 0; font: 800 clamp(38px, 5vw, 62px)/1.08 "Manrope", sans-serif; letter-spacing: -.045em; }
-        .hero-copy { max-width: 590px; color: var(--muted); font-size: 17px; line-height: 1.75; }
-        .hero-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; color: #426c83; font-size: 13px; font-weight: 700; }
-        .hero-note span { width: 8px; height: 8px; border-radius: 50%; background: #39a3bf; }
-        .portals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 38px; }
+        .eyebrow { color: #b7e9f7; font-size: 12px; font-weight: 800; letter-spacing: .19em; text-transform: uppercase; }
+        h1 { max-width: 900px; margin: 20px auto 16px; color: #fff; font: 800 clamp(42px, 7vw, 76px)/1.04 "Manrope", sans-serif; letter-spacing: -.055em; text-shadow: 0 4px 28px rgba(0, 0, 0, .22); }
+        h1 span { display: block; }
+        .hero-copy { max-width: 650px; margin: 0 auto; color: rgba(255, 255, 255, .88); font-size: 16px; line-height: 1.75; text-shadow: 0 2px 12px rgba(0, 0, 0, .2); }
+        .hero-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; color: #e0f6ff; font-size: 13px; font-weight: 700; }
+        .hero-note span { width: 8px; height: 8px; border-radius: 50%; background: #70dcf3; box-shadow: 0 0 14px rgba(112, 220, 243, .8); }
+        .portals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; width: min(760px, 100%); margin: 46px auto 0; }
         .portal {
-            min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;
-            padding: 23px; border: 1px solid var(--line); border-radius: 22px;
-            background: rgba(255, 255, 255, .96); box-shadow: 0 12px 30px rgba(31, 71, 98, .08);
+            min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+            padding: 15px 10px; border: 1px solid rgba(255, 255, 255, .66); border-radius: 18px;
+            background: rgba(255, 255, 255, .88); color: #183650; box-shadow: 0 12px 30px rgba(5, 24, 45, .16);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
             transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease, background-color .24s ease;
         }
-        .portal:hover { transform: translateY(-5px) scale(1.015); border-color: #a7ccdc; background: #fff; box-shadow: 0 20px 42px rgba(31, 91, 120, .15); }
-        .portal:active { transform: translateY(-1px) scale(.99); }
+        .portal:hover { transform: translateY(-5px); border-color: rgba(190, 237, 255, .95); background: rgba(255, 255, 255, .97); box-shadow: 0 18px 38px rgba(48, 177, 229, .26), 0 0 22px rgba(130, 221, 255, .25); }
+        .portal:active { transform: translateY(-1px) scale(.98); }
+        .portal-unavailable { cursor: not-allowed; opacity: .86; }
+        .portal-unavailable:hover { transform: none; }
         .portal-icon {
-            display: grid; place-items: center; width: 42px; height: 42px;
-            border: 1px solid #d7eaf2; border-radius: 14px; background: var(--mint);
-            color: var(--teal); font-weight: 800;
+            display: grid; place-items: center; width: 40px; height: 40px;
+            border: 1px solid #d7eaf2; border-radius: 14px; background: var(--mint); color: var(--teal);
             transition: transform .24s ease, background-color .24s ease, color .24s ease;
         }
+        .portal-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .portal:hover .portal-icon { transform: translateY(-2px); background: #dceef5; color: var(--deep-teal); }
-        .portal h2 { margin: 18px 0 5px; font: 700 18px "Manrope", sans-serif; }
-        .portal p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-        .portal-arrow { align-self: flex-end; color: var(--teal); font-size: 20px; font-weight: 700; transition: transform .22s ease; }
-        .portal:hover .portal-arrow { transform: translateX(5px); }
-        .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0 0 60px; }
+        .portal h2 { margin: 0; font: 700 13px "Manrope", sans-serif; text-align: center; }
+        .portal-status { color: #718696; font-size: 10px; font-weight: 600; }
+        .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: min(1140px, calc(100% - 40px)); margin: 0 auto 60px; }
         .feature-card {
             display: flex; align-items: flex-start; gap: 16px; min-height: 148px;
             padding: 23px; border: 1px solid var(--line); border-radius: 20px;
@@ -124,49 +104,48 @@
         .feature-icon svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .feature-card h2 { margin: 2px 0 7px; font: 700 16px "Manrope", sans-serif; }
         .feature-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-        footer { padding: 0 0 30px; color: #73889a; font-size: 12px; }
+        footer { width: min(1140px, calc(100% - 40px)); margin: 0 auto; padding: 0 0 30px; color: #73889a; font-size: 12px; }
         .motion-ready .reveal:not(.is-visible) { opacity: 0; }
         .motion-ready .reveal.is-visible { animation: reveal-up .65s cubic-bezier(.2, .7, .25, 1); }
         @keyframes reveal-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes soft-fade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes soft-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes hospital-zoom { from { transform: scale(1); } to { transform: scale(1.055); } }
+        @keyframes hospital-zoom { from { transform: scale(1); } to { transform: scale(1.035); } }
         @keyframes icon-drift { from { transform: translateY(0); } to { transform: translateY(-3px); } }
         @media (prefers-reduced-motion: no-preference) {
             html { scroll-behavior: smooth; }
             .eyebrow { animation: soft-fade .65s ease both; }
-            h1 { animation: soft-rise .75s .08s cubic-bezier(.2, .7, .25, 1) both; }
-            .hero-copy { animation: soft-rise .75s .16s cubic-bezier(.2, .7, .25, 1) both; }
-            .hero-note { animation: soft-fade .8s .24s ease both; }
+            h1 { animation: soft-rise .85s .08s cubic-bezier(.2, .7, .25, 1) both; }
+            .hero-copy { animation: soft-rise .75s .18s cubic-bezier(.2, .7, .25, 1) both; }
+            .hero-note { animation: soft-fade .8s .28s ease both; }
             .hero-background::before { animation: hospital-zoom 28s ease-in-out infinite alternate; }
             .feature-icon svg { animation: icon-drift 4.8s ease-in-out infinite alternate; }
+            .motion-ready .portals .portal.reveal.is-visible:nth-child(1) { animation-delay: .12s; }
+            .motion-ready .portals .portal.reveal.is-visible:nth-child(2) { animation-delay: .22s; }
+            .motion-ready .portals .portal.reveal.is-visible:nth-child(3) { animation-delay: .32s; }
+            .motion-ready .portals .portal.reveal.is-visible:nth-child(4) { animation-delay: .42s; }
         }
         @media (max-width: 800px) {
-            .hero { padding-top: 30px; }
-            .hero-content { width: 100%; }
-            .hero-background {
-                top: -20px; right: 0; bottom: auto; width: 100%;
-                height: 360px; opacity: .68;
-                mask-image: radial-gradient(ellipse at 72% 42%, #000 28%, transparent 100%);
-            }
+            .hero { padding-top: 112px; }
+            .hero-content { width: min(100%, 680px); }
+            .portals { gap: 12px; margin-top: 36px; }
             .features { grid-template-columns: 1fr; gap: 12px; margin-bottom: 44px; }
             .feature-card { min-height: 0; }
         }
         @media (max-width: 540px) {
-            .shell { width: min(100% - 28px, 1140px); }
+            .features, footer { width: calc(100% - 28px); }
             .topbar { padding: 5px 14px; }
-            .brand-logo { width: 142px; height: 78px; }
-            .topbar-nav { gap: 7px; }
-            .nav-action { gap: 5px; padding: 9px 8px; font-size: 11px; }
-            .hero { padding: 25px 0 40px; }
-            .hero-background { height: 330px; opacity: .62; }
-            .portals { grid-template-columns: 1fr; gap: 13px; margin-top: 30px; }
-            .portal { min-height: 155px; padding: 20px; }
+            .brand-logo { width: 128px; height: 70px; }
+            .hero { min-height: 100vh; min-height: 100svh; padding: 100px 18px 32px; }
+            .hero-background::before { background-position: 57% center; }
+            h1 { margin: 16px auto 14px; font-size: clamp(38px, 10vw, 54px); }
+            .hero-copy { font-size: 14px; line-height: 1.6; }
+            .hero-note { margin-top: 14px; font-size: 11px; }
+            .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(390px, 100%); margin-top: 28px; }
+            .portal { min-height: 98px; padding: 11px 7px; border-radius: 15px; }
+            .portal-icon { width: 35px; height: 35px; border-radius: 12px; }
+            .portal h2 { font-size: 12px; }
             .feature-card { padding: 19px; }
-        }
-        @media (max-width: 375px) {
-            .brand-logo { width: 124px; height: 70px; }
-            .nav-action { padding: 8px 7px; font-size: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
@@ -180,10 +159,6 @@
             <img class="brand-logo" src="{{ url_for('static', filename='images/logo.jpeg') }}"
                  alt="" width="180" height="96">
         </a>
-        <nav class="topbar-nav" aria-label="Main navigation">
-            <a class="nav-action" href="{{ url_for('patient_login') }}">Patient Portal <span class="nav-arrow" aria-hidden="true">→</span></a>
-            <a class="nav-action" href="{{ url_for('doctor_login') }}">Doctor Portal <span class="nav-arrow" aria-hidden="true">→</span></a>
-        </nav>
     </header>
 
     <main class="shell">
@@ -191,7 +166,7 @@
             <div class="hero-background" aria-hidden="true"></div>
             <div class="hero-content">
                 <div class="eyebrow">Digital clinic queue management</div>
-                <h1>Care that moves in the right order.</h1>
+                <h1><span>Time Aligned,</span><span>Care Redefined</span></h1>
                 <p class="hero-copy">
                     A calmer clinic visit starts with a clearer queue. ANUKRAMA connects
                     patients and care teams with a simple, organised digital experience.
@@ -199,28 +174,29 @@
                 <div class="hero-note"><span></span> Thoughtful care. Better-coordinated visits.</div>
                 <div class="portals">
                     <a class="portal reveal" data-reveal href="{{ url_for('patient_login') }}">
-                        <span class="portal-icon" aria-hidden="true">P</span>
-                        <div>
-                            <h2>Patient Portal</h2>
-                            <p>Sign in or register to begin your clinic journey.</p>
-                        </div>
-                        <span class="portal-arrow" aria-hidden="true">→</span>
+                        <span class="portal-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20v-1.6a6.5 6.5 0 0 1 13 0V20M12 14v4m-2-2h4"/></svg>
+                        </span>
+                        <h2>Patient Portal</h2>
                     </a>
                     <a class="portal reveal" data-reveal href="{{ url_for('doctor_login') }}">
-                        <span class="portal-icon" aria-hidden="true">D</span>
-                        <div>
-                            <h2>Doctor Portal</h2>
-                            <p>Access your clinical workspace securely.</p>
-                        </div>
-                        <span class="portal-arrow" aria-hidden="true">→</span>
+                        <span class="portal-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M8 3.8h8M9 3v3.2a3 3 0 0 0 6 0V3M7 6.2h10l2.2 3.5a8.2 8.2 0 1 1-14.4 0L7 6.2Z"/><path d="M12 10v6m-3-3h6"/></svg>
+                        </span>
+                        <h2>Doctor Portal</h2>
                     </a>
+                    <div class="portal portal-unavailable reveal" data-reveal aria-label="Receptionist Portal, coming soon" title="Receptionist login coming soon">
+                        <span class="portal-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 20v-1.5a4.5 4.5 0 0 1 9 0V20M8.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8-5h4m-2-2v4"/><path d="M14.5 14.5a4.5 4.5 0 0 1 5.5 4V20h-5"/></svg>
+                        </span>
+                        <h2>Receptionist Portal</h2>
+                        <span class="portal-status">Coming soon</span>
+                    </div>
                     <a class="portal reveal" data-reveal href="{{ url_for('admin_login') }}">
-                        <span class="portal-icon" aria-hidden="true">A</span>
-                        <div>
-                            <h2>Admin Portal</h2>
-                            <p>Manage patient records and hospital information securely.</p>
-                        </div>
-                        <span class="portal-arrow" aria-hidden="true">→</span>
+                        <span class="portal-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M9 9h.01M15 9h.01"/></svg>
+                        </span>
+                        <h2>Admin Portal</h2>
                     </a>
                 </div>
             </div>
