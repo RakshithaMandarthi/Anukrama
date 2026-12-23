@@ -3,6 +3,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const ageField = document.getElementById("age");
     const address = document.getElementById("address");
     const addressCount = document.getElementById("address-count");
+    const registrationForm = document.getElementById("patient-registration-form");
+    const password = document.getElementById("password");
+    const confirmPassword = document.getElementById("confirm_password");
 
     function updateAge() {
         if (!dateOfBirth || !ageField || !dateOfBirth.value) {
@@ -38,6 +41,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    function validatePasswordConfirmation() {
+        if (password && confirmPassword) {
+            confirmPassword.setCustomValidity(
+                confirmPassword.value && confirmPassword.value !== password.value
+                    ? "Passwords do not match."
+                    : ""
+            );
+        }
+    }
+
     if (dateOfBirth) {
         dateOfBirth.addEventListener("change", updateAge);
         updateAge();
@@ -46,5 +59,14 @@ document.addEventListener("DOMContentLoaded", function () {
     if (address) {
         address.addEventListener("input", updateAddressCount);
         updateAddressCount();
+    }
+
+    if (password && confirmPassword) {
+        password.addEventListener("input", validatePasswordConfirmation);
+        confirmPassword.addEventListener("input", validatePasswordConfirmation);
+    }
+
+    if (registrationForm) {
+        registrationForm.addEventListener("submit", validatePasswordConfirmation);
     }
 });

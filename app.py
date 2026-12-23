@@ -37,6 +37,9 @@ app.config.update(
 )
 
 PHONE_PATTERN = re.compile(r"^[0-9]{7,15}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PATIENT_ID_PREFIX = "ANU-P"
+PATIENT_ID_DIGITS = 4
 PATIENT_ROLES = {
     1: "patient",
     2: "doctor",
@@ -71,7 +74,10 @@ def inject_csrf_token():
             session["_csrf_token"] = token
         return token
 
-    return {"csrf_token": csrf_token}
+    return {
+        "csrf_token": csrf_token,
+        "age_for_patient": _age_for_date_of_birth,
+    }
 
 
 def _password_matches(stored_hash, password):
@@ -91,9 +97,11 @@ def _role_required(role_name):
         def wrapped_view(*args, **kwargs):
             if session.get("role") != role_name:
                 flash("Please sign in with the correct account to continue.", "error")
-                login_endpoint = (
-                    "patient_login" if role_name == "Patient" else "doctor_login"
-                )
+                login_endpoint = {
+                    "Patient": "patient_login",
+                    "Doctor": "doctor_login",
+                    "Admin": "admin_login",
+                }.get(role_name, "home")
                 return redirect(url_for(login_endpoint))
             return view_function(*args, **kwargs)
 
@@ -133,19 +141,20 @@ def _reserve_patient_id(cursor):
         )
 
     if (
-        settings["id_prefix"] != "P"
+        settings["id_prefix"] != PATIENT_ID_PREFIX
         or settings["starting_number"] != 1
         or settings["next_number"] is None
-        or settings["next_number"] < 2
-        or settings["number_of_digits"] != 3
+        or settings["next_number"] < 1
+        or settings["next_number"] > 9999
+        or settings["number_of_digits"] != PATIENT_ID_DIGITS
     ):
         raise PatientIdConfigurationError(
-            "Patient ID settings must use prefix P, 3 digits, and next number 2 or higher."
+            "Patient ID settings are not ready. Run the patient identity database migration."
         )
 
     patient_id = (
         settings["id_prefix"]
-        + str(settings["next_number"]).zfill(settings["number_of_digits"])
+        + str(settings["next_number"]).zfill(PATIENT_ID_DIGITS)
     )
     cursor.execute(
         "SELECT 1 FROM patients WHERE patient_id = %s LIMIT 1",
@@ -199,10 +208,13 @@ def patient_register():
         "date_of_birth": request.form.get("date_of_birth", "").strip(),
         "gender": request.form.get("gender", "").strip(),
         "phone": request.form.get("phone", "").strip(),
+        "email": request.form.get("email", "").strip().lower(),
         "address": request.form.get("address", "").strip(),
         "guardian_name": request.form.get("guardian_name", "").strip(),
         "guardian_phone": request.form.get("guardian_phone", "").strip(),
     }
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
 
     errors = []
     if not form_data["full_name"] or len(form_data["full_name"]) > 100:
@@ -222,6 +234,17 @@ def patient_register():
     if not PHONE_PATTERN.fullmatch(form_data["phone"]):
         errors.append("Enter a phone number containing 7 to 15 digits.")
 
+    if (
+        len(form_data["email"]) > 254
+        or not EMAIL_PATTERN.fullmatch(form_data["email"])
+    ):
+        errors.append("Enter a valid email address.")
+
+    if len(password) < 8 or len(password) > 128:
+        errors.append("Choose a password between 8 and 128 characters.")
+    if password != confirm_password:
+        errors.append("Password and confirmation password do not match.")
+
     if not form_data["address"] or len(form_data["address"]) > 150:
         errors.append("Enter a complete address of no more than 150 characters.")
 
@@ -237,7 +260,7 @@ def patient_register():
         age = _age_for_date_of_birth(date_of_birth) if date_of_birth else None
         return _render_registration(form_data, age)
 
-    password_hash = generate_password_hash(form_data["phone"])
+    password_hash = generate_password_hash(password)
     age = _age_for_date_of_birth(date_of_birth)
     connection = None
     cursor = None
@@ -247,26 +270,27 @@ def patient_register():
         cursor = connection.cursor(dictionary=True)
         connection.start_transaction()
 
-        setting_id, next_number, patient_id = _reserve_patient_id(cursor)
-
         cursor.execute(
             """
-            SELECT patient_id
+            SELECT patient_id, phone, email
             FROM patients
-            WHERE LOWER(TRIM(full_name)) = LOWER(%s)
-              AND date_of_birth = %s
+            WHERE phone = %s OR LOWER(TRIM(email)) = %s
             LIMIT 1
             """,
-            (form_data["full_name"], date_of_birth),
+            (form_data["phone"], form_data["email"]),
         )
-        if cursor.fetchone() is not None:
+        existing_contact = cursor.fetchone()
+        if existing_contact is not None:
             connection.rollback()
-            flash(
-                "A patient with this name and date of birth may already be registered. "
-                "Please contact reception to verify before creating another account.",
-                "error",
-            )
+            if existing_contact["phone"] == form_data["phone"]:
+                flash("This phone number is already registered.", "error")
+            if (
+                existing_contact["email"] or ""
+            ).strip().lower() == form_data["email"]:
+                flash("This email address is already registered.", "error")
             return _render_registration(form_data, age)
+
+        setting_id, next_number, patient_id = _reserve_patient_id(cursor)
 
         cursor.execute(
             """
@@ -281,9 +305,9 @@ def patient_register():
             """
             INSERT INTO patients (
                 patient_id, user_id, full_name, date_of_birth,
-                gender, phone, address, guardian_name, guardian_phone
+                gender, phone, email, address, guardian_name, guardian_phone
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 patient_id,
@@ -292,6 +316,7 @@ def patient_register():
                 date_of_birth,
                 form_data["gender"],
                 form_data["phone"],
+                form_data["email"],
                 form_data["address"],
                 form_data["guardian_name"],
                 form_data["guardian_phone"],
@@ -313,8 +338,9 @@ def patient_register():
 
         connection.commit()
         flash(
-            f"Registration successful. Your Patient ID is {patient_id}. "
-            "Your registered phone number is your initial password.",
+            "Registration Successful! Welcome to ANUKRAMA. "
+            f"Your Patient ID is: {patient_id}. "
+            "You can now sign in using your email address or phone number.",
             "success",
         )
         return redirect(url_for("patient_login"))
@@ -325,6 +351,18 @@ def patient_register():
         app.logger.warning("Patient ID configuration problem: %s", error)
         flash(str(error), "error")
         return _render_registration(form_data, age)
+    except mysql.connector.IntegrityError:
+        if connection is not None:
+            connection.rollback()
+        app.logger.warning(
+            "Patient registration was rejected by a database uniqueness constraint."
+        )
+        flash(
+            "The Patient ID, email address, or phone number is already in use. "
+            "Please verify your details and try again.",
+            "error",
+        )
+        return _render_registration(form_data, age, status_code=409)
     except RuntimeError as error:
         if connection is not None:
             connection.rollback()
@@ -351,11 +389,11 @@ def patient_login():
             flash("This form expired. Please try again.", "error")
             return render_template("Patient/login.html"), 400
 
-        patient_id = request.form.get("patient_id", "").strip().upper()
+        identifier = request.form.get("identifier", "").strip()
         password = request.form.get("password", "")
 
-        if not patient_id or not password:
-            flash("Enter your Patient ID and password.", "error")
+        if not identifier or not password:
+            flash("Enter your email address or phone number and password.", "error")
             return render_template("Patient/login.html")
 
         connection = None
@@ -365,13 +403,19 @@ def patient_login():
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 """
-                SELECT p.patient_id, u.user_id, u.role_name, u.password_hash
+                SELECT p.patient_id, p.full_name, p.phone, p.email,
+                       p.date_of_birth, p.gender, u.user_id, u.role_name,
+                       u.password_hash
                 FROM patients AS p
                 JOIN users AS u ON u.user_id = p.user_id
-                WHERE p.patient_id = %s
+                WHERE (
+                    LOWER(TRIM(p.email)) = LOWER(%s)
+                    OR p.phone = %s
+                    OR p.patient_id = %s
+                )
                   AND LOWER(TRIM(u.role_name)) = 'patient'
                 """,
-                (patient_id,),
+                (identifier, identifier, identifier.upper()),
             )
             user = cursor.fetchone()
 
@@ -380,10 +424,19 @@ def patient_login():
                 session.permanent = True
                 session["user_id"] = user["user_id"]
                 session["profile_id"] = user["patient_id"]
+                session["patient_name"] = user["full_name"]
+                session["patient_phone"] = user["phone"]
+                session["patient_email"] = user["email"] or ""
+                session["patient_date_of_birth"] = (
+                    user["date_of_birth"].isoformat()
+                    if user["date_of_birth"] is not None
+                    else ""
+                )
+                session["patient_gender"] = user["gender"]
                 session["role"] = "Patient"
                 return redirect(url_for("patient_dashboard"))
 
-            flash("Invalid Patient ID or password.", "error")
+            flash("Invalid sign-in details.", "error")
         except RuntimeError as error:
             app.logger.warning("Patient login database is not configured: %s", error)
             flash("Login is temporarily unavailable. Please try again later.", "error")
@@ -405,6 +458,11 @@ def patient_dashboard():
     return render_template(
         "Patient/dashboard.html",
         profile_id=session.get("profile_id"),
+        patient_name=session.get("patient_name"),
+        patient_phone=session.get("patient_phone"),
+        patient_email=session.get("patient_email"),
+        patient_date_of_birth=session.get("patient_date_of_birth"),
+        patient_gender=session.get("patient_gender"),
     )
 
 
@@ -469,7 +527,148 @@ def doctor_dashboard():
     return render_template(
         "Doctor/dashboard.html",
         profile_id=session.get("profile_id"),
+        doctor_name=session.get("doctor_name", "Dr. Kiran"),
     )
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    if request.method == "POST":
+        if not _csrf_is_valid():
+            flash("This form expired. Please try again.", "error")
+            return render_template("Admin/login.html"), 400
+
+        admin_id = request.form.get("admin_id", "").strip().upper()
+        password = request.form.get("password", "")
+        if not admin_id or not password:
+            flash("Enter your Admin ID and password.", "error")
+            return render_template("Admin/login.html")
+
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                """
+                SELECT a.admin_id, u.user_id, u.role_name, u.password_hash
+                FROM admins AS a
+                JOIN users AS u ON u.user_id = a.user_id
+                WHERE a.admin_id = %s
+                  AND LOWER(TRIM(u.role_name)) = 'admin'
+                """,
+                (admin_id,),
+            )
+            user = cursor.fetchone()
+            if user and _password_matches(user["password_hash"], password):
+                session.clear()
+                session.permanent = True
+                session["user_id"] = user["user_id"]
+                session["profile_id"] = user["admin_id"]
+                session["role"] = "Admin"
+                return redirect(url_for("admin_dashboard"))
+
+            flash("Invalid Admin ID or password.", "error")
+        except RuntimeError as error:
+            app.logger.warning("Admin login database is not configured: %s", error)
+            flash("Login is temporarily unavailable. Please try again later.", "error")
+        except mysql.connector.Error:
+            app.logger.exception("Admin login query failed.")
+            flash("Login is temporarily unavailable. Please try again later.", "error")
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if connection is not None:
+                connection.close()
+
+    return render_template("Admin/login.html")
+
+
+@app.route("/admin/dashboard")
+@_role_required("Admin")
+def admin_dashboard():
+    search_query = request.args.get("q", "").strip()
+    selected_id = request.args.get("patient", "").strip().upper()
+    if len(search_query) > 100 or len(selected_id) > 32:
+        flash("Search text is too long.", "error")
+        return redirect(url_for("admin_dashboard"))
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        select_columns = """
+            patient_id, full_name, email, phone, date_of_birth,
+            gender, address, guardian_name, guardian_phone
+        """
+        if search_query:
+            search_pattern = "%" + search_query + "%"
+            cursor.execute(
+                f"""
+                SELECT {select_columns}
+                FROM patients
+                WHERE patient_id LIKE %s
+                   OR full_name LIKE %s
+                   OR email LIKE %s
+                   OR phone LIKE %s
+                ORDER BY full_name, patient_id
+                """,
+                (search_pattern,) * 4,
+            )
+        else:
+            cursor.execute(
+                f"""
+                SELECT {select_columns}
+                FROM patients
+                ORDER BY full_name, patient_id
+                LIMIT 250
+                """
+            )
+        patients = cursor.fetchall()
+
+        selected_patient = None
+        if selected_id:
+            cursor.execute(
+                f"SELECT {select_columns} FROM patients WHERE patient_id = %s",
+                (selected_id,),
+            )
+            selected_patient = cursor.fetchone()
+            if selected_patient is None:
+                flash("No patient was found with that Patient ID.", "error")
+
+        return render_template(
+            "Admin/dashboard.html",
+            admin_id=session.get("profile_id"),
+            patients=patients,
+            selected_patient=selected_patient,
+            search_query=search_query,
+        )
+    except RuntimeError as error:
+        app.logger.warning("Admin patient list database is not configured: %s", error)
+        flash("Patient records are temporarily unavailable. Please try again later.", "error")
+        return render_template(
+            "Admin/dashboard.html",
+            admin_id=session.get("profile_id"),
+            patients=[],
+            selected_patient=None,
+            search_query=search_query,
+        ), 503
+    except mysql.connector.Error:
+        app.logger.exception("Admin patient list query failed.")
+        flash("Patient records are temporarily unavailable. Please try again later.", "error")
+        return render_template(
+            "Admin/dashboard.html",
+            admin_id=session.get("profile_id"),
+            patients=[],
+            selected_patient=None,
+            search_query=search_query,
+        ), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
 
 
 @app.route("/logout", methods=["POST"])

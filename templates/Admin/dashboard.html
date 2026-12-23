@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fc">
+    <title>Manage Patients | ANUKRAMA Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/admin-dashboard.css') }}">
+</head>
+<body class="admin-dashboard">
+    <header class="admin-header">
+        <a class="brand" href="{{ url_for('admin_dashboard') }}"><span class="brand-mark" aria-hidden="true">+</span><span>ANUKRAMA</span></a>
+        <div class="admin-heading"><strong>Administration</strong><span>Patient records and identity management</span></div>
+        <div class="admin-header-actions">
+            <span class="admin-account">Admin · {{ admin_id }}</span>
+            <form method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button class="logout-button" type="submit">Logout</button>
+            </form>
+        </div>
+    </header>
+    <main class="admin-main">
+        <div class="admin-title">
+            <div><p class="eyebrow">PATIENT MANAGEMENT</p><h1>Manage patients</h1><p>Search and review patient records using their permanent Patient ID.</p></div>
+            <span class="secure-label"><span aria-hidden="true">✓</span> Authorised access</span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list" aria-live="polite">
+                    {% for category, message in messages %}
+                        <p class="flash flash-{{ category }}">{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="admin-card">
+            <div class="card-heading">
+                <div><h2>Patient directory</h2><p>{{ patients|length }} patient record{% if patients|length != 1 %}s{% endif %} shown</p></div>
+                <form class="patient-search" method="get" action="{{ url_for('admin_dashboard') }}">
+                    <label class="sr-only" for="patient-search">Search patients</label>
+                    <input id="patient-search" name="q" type="search" value="{{ search_query }}"
+                           maxlength="100" placeholder="Search Patient ID, name, email or phone">
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+            <div class="patient-table-wrap">
+                <table class="patient-table">
+                    <thead><tr><th>Patient ID</th><th>Patient name</th><th>Phone number</th><th>Email address</th><th>Age</th><th></th></tr></thead>
+                    <tbody>
+                    {% for patient in patients %}
+                        <tr>
+                            <td class="patient-id-cell">{{ patient.patient_id }}</td>
+                            <td>{{ patient.full_name }}</td>
+                            <td>{{ patient.phone }}</td>
+                            <td>{{ patient.email or "—" }}</td>
+                            <td>{% if patient.date_of_birth %}{{ age_for_patient(patient.date_of_birth) }}{% else %}—{% endif %}</td>
+                            <td><a class="details-link" href="{{ url_for('admin_dashboard', q=search_query, patient=patient.patient_id) }}">View details <span aria-hidden="true">→</span></a></td>
+                        </tr>
+                    {% else %}
+                        <tr><td class="no-patients" colspan="6">No patient records found. Try another search.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if not search_query and patients|length >= 250 %}
+                <p class="directory-note">Showing the first 250 records. Search by Patient ID, name, email or phone to find another patient.</p>
+            {% endif %}
+        </section>
+
+        {% if selected_patient %}
+        <section class="admin-card patient-detail-card" aria-labelledby="patient-detail-title">
+            <div class="card-heading detail-heading"><div><p class="eyebrow">PATIENT RECORD</p><h2 id="patient-detail-title">{{ selected_patient.full_name }}</h2><p>Patient information associated with this permanent ID.</p></div><span class="detail-id">{{ selected_patient.patient_id }}</span></div>
+            <dl class="patient-details">
+                <div><dt>Patient ID</dt><dd>{{ selected_patient.patient_id }}</dd></div>
+                <div><dt>Date of birth</dt><dd>{{ selected_patient.date_of_birth or "Not provided" }}</dd></div>
+                <div><dt>Age</dt><dd>{% if selected_patient.date_of_birth %}{{ age_for_patient(selected_patient.date_of_birth) }} years{% else %}Not provided{% endif %}</dd></div>
+                <div><dt>Gender</dt><dd>{{ selected_patient.gender or "Not provided" }}</dd></div>
+                <div><dt>Phone number</dt><dd>{{ selected_patient.phone or "Not provided" }}</dd></div>
+                <div><dt>Email address</dt><dd>{{ selected_patient.email or "Not provided" }}</dd></div>
+                <div class="detail-wide"><dt>Address</dt><dd>{{ selected_patient.address or "Not provided" }}</dd></div>
+                <div><dt>Guardian name</dt><dd>{{ selected_patient.guardian_name or "Not provided" }}</dd></div>
+                <div><dt>Guardian phone</dt><dd>{{ selected_patient.guardian_phone or "Not provided" }}</dd></div>
+            </dl>
+            <a class="back-to-results" href="{{ url_for('admin_dashboard', q=search_query) }}">← Back to patient results</a>
+        </section>
+        {% endif %}
+        <footer class="admin-footer">© ANUKRAMA · Smart Hospital Queue Management System</footer>
+    </main>
+</body>
+</html>

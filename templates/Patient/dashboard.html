@@ -3,25 +3,163 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fc">
     <title>Patient Dashboard | ANUKRAMA</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-login.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-dashboard.css') }}">
 </head>
-<body class="dashboard-page">
+<body class="patient-dashboard" data-patient-id="{{ profile_id }}"
+      data-patient-name="{{ patient_name or 'Ravi' }}"
+      data-patient-phone="{{ patient_phone or '' }}"
+      data-patient-email="{{ patient_email or '' }}"
+      data-patient-dob="{{ patient_date_of_birth or '' }}"
+      data-patient-gender="{{ patient_gender or '' }}">
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4h16v-4a2 2 0 0 1 0-4V5H4z"/><path d="M13 5v2m0 4v2m0 4v2"/></symbol>
+        <symbol id="icon-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/></symbol>
+        <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+        <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></symbol>
+        <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4"/></symbol>
+        <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+        <symbol id="icon-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm10 10v-2a4 4 0 0 0-3-3.87m-1-11.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.8 2.6z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H17"/></symbol>
+        <symbol id="icon-heartbeat" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+        <symbol id="icon-bone" viewBox="0 0 24 24"><path d="M8 8 16 16"/><path d="M6.5 9.5a2.5 2.5 0 1 1 3-3l5 5a2.5 2.5 0 1 1 3 3 2.5 2.5 0 1 1-3 3l-5-5a2.5 2.5 0 1 1-3-3z"/></symbol>
+        <symbol id="icon-child" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6m-7-15v4m-2-2h4"/></symbol>
+        <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </svg>
     <header class="dashboard-header">
-        <a class="brand" href="{{ url_for('home') }}">
-            <span class="brand-mark" aria-hidden="true">+</span>
-            <span>ANUKRAMA</span>
+        <a class="brand" href="{{ url_for('patient_dashboard') }}" aria-label="ANUKRAMA patient dashboard">
+            <span class="brand-mark" aria-hidden="true">+</span><span>ANUKRAMA</span>
         </a>
-        <form method="post" action="{{ url_for('logout') }}">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <button class="logout-button" type="submit">Sign out</button>
-        </form>
+        <div class="header-welcome">
+            <strong>Welcome, <span data-profile-name>{{ patient_name or "Ravi" }}</span>!</strong>
+            <span>Your health, in the right order.</span>
+        </div>
+        <div class="header-actions">
+            <button class="icon-button notification-button" type="button" aria-label="Notifications" title="Notifications">
+                <svg class="icon"><use href="#icon-bell"></use></svg><span class="notification-dot"></span>
+            </button>
+            <button class="profile-chip" type="button" data-nav="profile" aria-label="Open my profile">
+                <span class="avatar" data-avatar-initials>R</span><span class="profile-chip-name" data-profile-name>{{ patient_name or "Ravi" }}</span>
+            </button>
+        </div>
     </header>
-    <main class="dashboard-card">
-        <span class="eyebrow">Patient portal</span>
-        <h1>Welcome to your care space.</h1>
-        <p>You are signed in as patient <strong>{{ profile_id }}</strong>.</p>
-        <a class="dashboard-link" href="{{ url_for('home') }}">Return to ANUKRAMA home</a>
-    </main>
+    <div class="dashboard-layout">
+        <aside class="sidebar" aria-label="Patient navigation">
+            <p class="sidebar-label">PATIENT MENU</p>
+            <nav class="side-nav">
+                <button class="nav-item is-active" type="button" data-nav="overview"><svg class="icon"><use href="#icon-grid"></use></svg><span>Overview</span></button>
+                <button class="nav-item" type="button" data-nav="book"><svg class="icon"><use href="#icon-plus"></use></svg><span>Book Token</span></button>
+                <button class="nav-item" type="button" data-nav="token"><svg class="icon"><use href="#icon-ticket"></use></svg><span>My Token</span></button>
+                <button class="nav-item" type="button" data-nav="queue"><svg class="icon"><use href="#icon-queue"></use></svg><span>Live Queue</span></button>
+                <button class="nav-item" type="button" data-nav="profile"><svg class="icon"><use href="#icon-user"></use></svg><span>My Profile</span></button>
+            </nav>
+            <div class="sidebar-help"><span class="help-symbol" aria-hidden="true">?</span><strong>Need help?</strong><p>Our care team is here for you.</p><span class="help-contact">Ask at reception for assistance.</span></div>
+            <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button class="nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
+            </form>
+        </aside>
+        <main class="main-content">
+            <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+            <section class="page-section is-visible" data-page="overview">
+                <div class="page-heading">
+                    <div><p class="eyebrow">PATIENT OVERVIEW</p><h1>Your care at a glance</h1><p class="page-subtitle">Stay on top of your appointments and clinic queue.</p></div>
+                    <span class="today-pill"><svg class="icon"><use href="#icon-calendar"></use></svg><span data-today></span></span>
+                </div>
+                <div class="summary-grid">
+                    <article class="summary-card"><div class="summary-top"><span>My Appointments</span><span class="summary-icon blue"><svg class="icon"><use href="#icon-calendar"></use></svg></span></div><strong data-stat-appointments>0</strong><small>Active appointments</small></article>
+                    <article class="summary-card"><div class="summary-top"><span>Patients Waiting</span><span class="summary-icon amber"><svg class="icon"><use href="#icon-users"></use></svg></span></div><strong data-stat-waiting>3</strong><small>Across all departments</small></article>
+                    <article class="summary-card"><div class="summary-top"><span>Now Serving</span><span class="summary-icon green"><svg class="icon"><use href="#icon-clock"></use></svg></span></div><strong data-stat-serving>#24</strong><small data-serving-caption>General Consultation</small></article>
+                </div>
+                <section class="content-block">
+                    <div class="section-heading"><div><h2>Quick actions</h2><p>Your next step is just a click away.</p></div></div>
+                    <div class="quick-actions">
+                        <button class="action-card action-primary" type="button" data-nav="book"><span class="action-icon"><svg class="icon"><use href="#icon-plus"></use></svg></span><span><strong>Book New Token</strong><small>Choose a department and time</small></span><span class="action-arrow">→</span></button>
+                        <button class="action-card" type="button" data-nav="token"><span class="action-icon"><svg class="icon"><use href="#icon-ticket"></use></svg></span><span><strong>My Token</strong><small>View your appointment details</small></span><span class="action-arrow">→</span></button>
+                        <button class="action-card" type="button" data-nav="queue"><span class="action-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><span><strong>Live Queue</strong><small>Check current waiting times</small></span><span class="action-arrow">→</span></button>
+                    </div>
+                </section>
+                <section class="content-block services-block">
+                    <div class="section-heading"><div><h2>Available services</h2><p>Find the right care for you.</p></div><button class="text-button" type="button" data-nav="book">View all services <span>→</span></button></div>
+                    <div class="services-grid">
+                        <article class="service-card"><span class="service-icon"><svg class="icon"><use href="#icon-heart"></use></svg></span><h3>General Consultation</h3><p>Everyday health concerns and check-ups.</p><button type="button" class="service-book" data-book-service="General Consultation">Book now <span>→</span></button></article>
+                        <article class="service-card"><span class="service-icon violet"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><h3>Cardiology</h3><p>Heart health and cardiovascular care.</p><button type="button" class="service-book" data-book-service="Cardiology">Book now <span>→</span></button></article>
+                        <article class="service-card"><span class="service-icon orange"><svg class="icon"><use href="#icon-sun"></use></svg></span><h3>Dermatology</h3><p>Expert care for skin, hair and nails.</p><button type="button" class="service-book" data-book-service="Dermatology">Book now <span>→</span></button></article>
+                        <article class="service-card"><span class="service-icon pink"><svg class="icon"><use href="#icon-child"></use></svg></span><h3>Pediatrics</h3><p>Specialist care for children and families.</p><button type="button" class="service-book" data-book-service="Pediatrics">Book now <span>→</span></button></article>
+                        <article class="service-card"><span class="service-icon green"><svg class="icon"><use href="#icon-bone"></use></svg></span><h3>Orthopedics</h3><p>Bone, joint and mobility support.</p><button type="button" class="service-book" data-book-service="Orthopedics">Book now <span>→</span></button></article>
+                    </div>
+                </section>
+            </section>
+            <section class="page-section" data-page="book">
+                <div class="page-heading"><div><p class="eyebrow">APPOINTMENT BOOKING</p><h1>Book your token</h1><p class="page-subtitle">Choose a care team and a time that works for you.</p></div></div>
+                <div class="booking-layout">
+                    <form class="panel booking-form" data-booking-form novalidate>
+                        <div class="panel-heading"><span class="panel-heading-icon"><svg class="icon"><use href="#icon-calendar"></use></svg></span><div><h2>Appointment details</h2><p>Fields marked with <span class="required">*</span> are required.</p></div></div>
+                        <div class="form-alert" data-form-alert role="alert" hidden></div>
+                        <div class="form-grid">
+                            <div class="field field-wide"><label for="booking-name">Patient name <span class="required">*</span></label><input id="booking-name" name="patientName" type="text" maxlength="100" autocomplete="name" required></div>
+                            <div class="field"><label for="department">Department <span class="required">*</span></label><select id="department" name="department" required><option value="">Select department</option><option>General Medicine</option><option>Cardiology</option><option>Dermatology</option><option>Pediatrics</option><option>Orthopedics</option></select></div>
+                            <div class="field"><label for="service">Service <span class="required">*</span></label><select id="service" name="service" required disabled><option value="">Select department first</option></select></div>
+                            <div class="field"><label for="doctor">Preferred doctor <span class="required">*</span></label><select id="doctor" name="doctor" required disabled><option value="">Select department first</option></select></div>
+                            <div class="field"><label for="appointment-date">Appointment date <span class="required">*</span></label><select id="appointment-date" name="date" required disabled><option value="">Select department first</option></select></div>
+                            <div class="field field-wide"><label>Available time slots <span class="required">*</span></label><div class="time-slots" data-time-slots><span class="field-hint">Choose a department, doctor and date first.</span></div><input type="hidden" name="time" data-selected-time required></div>
+                        </div>
+                        <button class="button button-primary submit-booking" type="submit"><svg class="icon"><use href="#icon-check"></use></svg> Book token</button>
+                    </form>
+                    <aside class="support-card"><span class="support-icon"><svg class="icon"><use href="#icon-heart"></use></svg></span><h2>Here to help</h2><p>Need help choosing a department or booking your visit? Our support team is happy to assist.</p><span class="support-contact">Please contact the hospital reception desk during opening hours.</span></aside>
+                </div>
+                <div class="booking-confirmation" data-booking-confirmation hidden></div>
+            </section>
+            <section class="page-section" data-page="token">
+                <div class="page-heading"><div><p class="eyebrow">YOUR APPOINTMENT</p><h1>My token</h1><p class="page-subtitle">Your visit details, all in one place.</p></div></div>
+                <div class="token-content" data-token-content></div>
+            </section>
+            <section class="page-section" data-page="queue">
+                <div class="page-heading"><div><p class="eyebrow">REAL-TIME UPDATES</p><h1>Live queue</h1><p class="page-subtitle">A clear view of where things stand right now.</p></div><span class="live-indicator"><span></span> Live updates</span></div>
+                <div class="queue-stats">
+                    <article class="queue-stat"><span>Currently serving</span><strong data-queue-serving>—</strong><small data-queue-department>—</small></article>
+                    <article class="queue-stat"><span>Patients waiting</span><strong data-queue-waiting>0</strong><small>In the queue</small></article>
+                    <article class="queue-stat"><span>Estimated wait</span><strong data-queue-wait-time>0 min</strong><small>Approximate time</small></article>
+                </div>
+                <section class="panel queue-panel"><div class="panel-heading queue-heading"><div><h2>Current queue</h2><p>Queue statuses refresh when appointments change.</p></div><span class="queue-count" data-queue-count>0 patients</span></div>
+                    <div class="table-scroll"><table><thead><tr><th>Token number</th><th>Patient name</th><th>Department</th><th>Status</th></tr></thead><tbody data-queue-rows></tbody></table></div>
+                    <div class="empty-state table-empty" data-queue-empty hidden><span class="empty-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><strong>No patients in the queue</strong><p>New appointments will appear here.</p></div>
+                </section>
+            </section>
+            <section class="page-section" data-page="profile">
+                <div class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1>My profile</h1><p class="page-subtitle">Keep your contact and personal information up to date.</p></div></div>
+                <section class="panel profile-panel">
+                    <div class="profile-banner"><span class="profile-avatar-large" data-avatar-initials>R</span><div><h2 data-profile-name>{{ patient_name or "Ravi" }}</h2><p>Patient ID · <span>{{ profile_id }}</span></p></div><span class="verified-badge"><svg class="icon"><use href="#icon-check"></use></svg> Patient</span></div>
+                    <div class="profile-details" data-profile-details></div>
+                    <button class="button button-outline" type="button" data-edit-profile><svg class="icon"><use href="#icon-edit"></use></svg> Edit profile</button>
+                </section>
+            </section>
+            <footer class="dashboard-footer"><span>© ANUKRAMA · Digital Clinic Queue Management System</span><span>Care, organised around you.</span></footer>
+        </main>
+    </div>
+    <dialog class="profile-dialog" data-profile-dialog aria-labelledby="profile-dialog-title">
+        <form data-profile-form>
+            <div class="dialog-heading"><div><p class="eyebrow">ACCOUNT DETAILS</p><h2 id="profile-dialog-title">Edit profile</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close"><svg class="icon"><use href="#icon-close"></use></svg></button></div>
+            <div class="dialog-fields">
+                <div class="field"><label for="profile-edit-name">Patient name</label><input id="profile-edit-name" name="name" maxlength="100" required></div>
+                <div class="field"><label for="profile-edit-phone">Phone number</label><input id="profile-edit-phone" name="phone" type="tel" pattern="[0-9]{7,15}" minlength="7" maxlength="15" required></div>
+                <div class="field"><label for="profile-edit-email">Email address</label><input id="profile-edit-email" name="email" type="email" maxlength="254" placeholder="name@example.com"></div>
+                <div class="field"><label for="profile-edit-age">Age</label><input id="profile-edit-age" name="age" type="number" min="0" max="120"></div>
+                <div class="field"><label for="profile-edit-gender">Gender</label><select id="profile-edit-gender" name="gender"><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+            </div>
+            <div class="dialog-actions"><button class="button button-outline" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save changes</button></div>
+        </form>
+    </dialog>
+    <script src="{{ url_for('static', filename='JavaScript/patient-dashboard.js') }}" defer></script>
 </body>
 </html>

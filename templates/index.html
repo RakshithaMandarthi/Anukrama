@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effaf8">
+    <meta name="theme-color" content="#f4f8fc">
     <title>ANUKRAMA | Digital Clinic Queue Management</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,89 +11,185 @@
     <style>
         :root {
             color-scheme: light;
-            --ink: #173b4a;
-            --muted: #617985;
-            --teal: #0d8b83;
-            --deep-teal: #08736f;
-            --mint: #e5f6f2;
-            --line: #deebe8;
+            --ink: #183650;
+            --muted: #62798c;
+            --teal: #087f9c;
+            --deep-teal: #086b86;
+            --mint: #e8f3f8;
+            --line: #dce7ef;
             --paper: #ffffff;
         }
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
             margin: 0;
             background:
-                radial-gradient(circle at 85% 12%, rgba(153, 225, 213, .34), transparent 28rem),
-                linear-gradient(145deg, #f6fbfa 0%, #edf7f5 100%);
+                radial-gradient(circle at 85% 12%, rgba(176, 216, 235, .32), transparent 28rem),
+                linear-gradient(145deg, #f8fbfd 0%, #eef5f9 100%);
             color: var(--ink);
             font-family: "DM Sans", Arial, sans-serif;
             min-height: 100vh;
         }
         a { color: inherit; text-decoration: none; }
         .shell { width: min(1140px, calc(100% - 40px)); margin: auto; }
-        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
-        .brand { display: inline-flex; align-items: center; gap: 11px; font: 800 20px "Manrope", sans-serif; letter-spacing: .08em; }
-        .brand-mark {
-            width: 38px; height: 38px; display: grid; place-items: center;
-            border-radius: 13px; background: var(--teal); color: white;
-            font: 700 27px "DM Sans", sans-serif; box-shadow: 0 8px 18px #0d8b8333;
+        .topbar {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; padding: 5px max(20px, calc((100% - 1140px) / 2));
+            border-bottom: 1px solid rgba(214, 228, 237, .82);
+            background: rgba(250, 252, 254, .88);
+            box-shadow: 0 8px 26px rgba(31, 71, 98, .07);
+            backdrop-filter: blur(14px);
         }
-        .top-link { color: var(--deep-teal); font-weight: 700; }
-        .hero { display: grid; grid-template-columns: 1.12fr .88fr; gap: 54px; align-items: center; padding: 54px 0 78px; }
+        .brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
+        .brand-logo {
+            display: block; width: 180px; height: 96px;
+            object-fit: cover; object-position: center top;
+            mix-blend-mode: multiply;
+        }
+        .topbar-nav { display: flex; align-items: center; gap: 10px; }
+        .nav-action {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 11px 15px; border: 1px solid var(--line); border-radius: 13px;
+            background: rgba(255, 255, 255, .86); color: var(--deep-teal);
+            font-size: 13px; font-weight: 700;
+            box-shadow: 0 4px 12px rgba(31, 71, 98, .04);
+            transition: transform .22s ease, background-color .22s ease, color .22s ease, box-shadow .22s ease;
+        }
+        .nav-action:hover { transform: translateY(-2px); background: var(--deep-teal); color: #fff; box-shadow: 0 10px 22px rgba(8, 107, 134, .2); }
+        .nav-action:active { transform: translateY(0) scale(.98); }
+        .nav-arrow { transition: transform .22s ease; }
+        .nav-action:hover .nav-arrow { transform: translateX(3px); }
+        a:focus-visible { outline: 3px solid rgba(8, 127, 156, .48); outline-offset: 4px; }
+        .hero {
+            display: grid; grid-template-columns: 1fr; align-items: center;
+            padding: 54px 0 52px; position: relative; isolation: isolate;
+        }
+        .hero-content { width: 56%; max-width: 670px; }
+        .hero-background {
+            position: absolute; z-index: -1; top: -42px; bottom: 5px; right: 0;
+            width: min(68vw, 800px); overflow: hidden;
+            opacity: .78;
+            mask-image: radial-gradient(ellipse at 68% 48%, #000 35%, transparent 100%);
+            pointer-events: none;
+        }
+        .hero-background::before {
+            content: ""; position: absolute; inset: -2%;
+            background: url("{{ url_for('static', filename='images/hospital.jpeg') }}") center 55% / cover no-repeat;
+            transform: scale(1);
+        }
+        .hero-background::after {
+            content: ""; position: absolute; inset: 0;
+            background:
+                linear-gradient(90deg, rgba(248, 251, 253, .995) 0%, rgba(248, 251, 253, .995) 55%, rgba(248, 251, 253, .88) 80%, rgba(248, 251, 253, .62) 100%),
+                linear-gradient(0deg, #eef5f9 0%, rgba(238, 245, 249, .12) 25%, rgba(248, 251, 253, .06) 78%, #f8fbfd 100%);
+        }
         .eyebrow { color: var(--teal); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
         h1 { max-width: 670px; margin: 17px 0; font: 800 clamp(38px, 5vw, 62px)/1.08 "Manrope", sans-serif; letter-spacing: -.045em; }
         .hero-copy { max-width: 590px; color: var(--muted); font-size: 17px; line-height: 1.75; }
-        .hero-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; color: #47716e; font-size: 13px; font-weight: 700; }
-        .hero-note span { width: 8px; height: 8px; border-radius: 50%; background: #45b69d; }
-        .art-card {
-            min-height: 330px; display: grid; place-items: center; position: relative;
-            border: 1px solid #d6ebe6; border-radius: 34px;
-            background: linear-gradient(150deg, #dff4ef, #f9fdfc 72%);
-            box-shadow: 0 25px 60px #225f5915; overflow: hidden;
-        }
-        .art-card::before, .art-card::after { content: ""; position: absolute; border-radius: 50%; background: #bfe8df; opacity: .6; }
-        .art-card::before { width: 245px; height: 245px; top: -90px; right: -45px; }
-        .art-card::after { width: 170px; height: 170px; bottom: -95px; left: -45px; }
-        .clinic-illustration { z-index: 1; width: min(78%, 320px); filter: drop-shadow(0 14px 18px #1a635322); }
+        .hero-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; color: #426c83; font-size: 13px; font-weight: 700; }
+        .hero-note span { width: 8px; height: 8px; border-radius: 50%; background: #39a3bf; }
         .portals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 38px; }
         .portal {
             min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;
             padding: 23px; border: 1px solid var(--line); border-radius: 22px;
-            background: var(--paper); box-shadow: 0 12px 30px #1c5a5410;
-            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+            background: rgba(255, 255, 255, .96); box-shadow: 0 12px 30px rgba(31, 71, 98, .08);
+            transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease, background-color .24s ease;
         }
-        .portal:hover { transform: translateY(-3px); border-color: #a6d9cf; box-shadow: 0 18px 38px #1c5a5418; }
-        .portal-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--mint); color: var(--teal); font-weight: 800; }
+        .portal:hover { transform: translateY(-5px) scale(1.015); border-color: #a7ccdc; background: #fff; box-shadow: 0 20px 42px rgba(31, 91, 120, .15); }
+        .portal:active { transform: translateY(-1px) scale(.99); }
+        .portal-icon {
+            display: grid; place-items: center; width: 42px; height: 42px;
+            border: 1px solid #d7eaf2; border-radius: 14px; background: var(--mint);
+            color: var(--teal); font-weight: 800;
+            transition: transform .24s ease, background-color .24s ease, color .24s ease;
+        }
+        .portal:hover .portal-icon { transform: translateY(-2px); background: #dceef5; color: var(--deep-teal); }
         .portal h2 { margin: 18px 0 5px; font: 700 18px "Manrope", sans-serif; }
         .portal p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-        .portal-arrow { align-self: flex-end; color: var(--teal); font-size: 20px; font-weight: 700; }
-        footer { padding: 0 0 30px; color: #738991; font-size: 12px; }
+        .portal-arrow { align-self: flex-end; color: var(--teal); font-size: 20px; font-weight: 700; transition: transform .22s ease; }
+        .portal:hover .portal-arrow { transform: translateX(5px); }
+        .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0 0 60px; }
+        .feature-card {
+            display: flex; align-items: flex-start; gap: 16px; min-height: 148px;
+            padding: 23px; border: 1px solid var(--line); border-radius: 20px;
+            background: rgba(255, 255, 255, .76); box-shadow: 0 10px 26px rgba(31, 71, 98, .05);
+            transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+        }
+        .feature-card:hover { transform: translateY(-4px); border-color: #b7d5e2; box-shadow: 0 16px 32px rgba(31, 71, 98, .1); }
+        .feature-icon {
+            display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px;
+            border-radius: 15px; background: #e7f2f7; color: var(--teal);
+        }
+        .feature-icon svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .feature-card h2 { margin: 2px 0 7px; font: 700 16px "Manrope", sans-serif; }
+        .feature-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+        footer { padding: 0 0 30px; color: #73889a; font-size: 12px; }
+        .motion-ready .reveal:not(.is-visible) { opacity: 0; }
+        .motion-ready .reveal.is-visible { animation: reveal-up .65s cubic-bezier(.2, .7, .25, 1); }
+        @keyframes reveal-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes soft-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes soft-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes hospital-zoom { from { transform: scale(1); } to { transform: scale(1.055); } }
+        @keyframes icon-drift { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+        @media (prefers-reduced-motion: no-preference) {
+            html { scroll-behavior: smooth; }
+            .eyebrow { animation: soft-fade .65s ease both; }
+            h1 { animation: soft-rise .75s .08s cubic-bezier(.2, .7, .25, 1) both; }
+            .hero-copy { animation: soft-rise .75s .16s cubic-bezier(.2, .7, .25, 1) both; }
+            .hero-note { animation: soft-fade .8s .24s ease both; }
+            .hero-background::before { animation: hospital-zoom 28s ease-in-out infinite alternate; }
+            .feature-icon svg { animation: icon-drift 4.8s ease-in-out infinite alternate; }
+        }
         @media (max-width: 800px) {
-            .hero { grid-template-columns: 1fr; gap: 30px; padding-top: 30px; }
-            .art-card { min-height: 260px; }
+            .hero { padding-top: 30px; }
+            .hero-content { width: 100%; }
+            .hero-background {
+                top: -20px; right: 0; bottom: auto; width: 100%;
+                height: 360px; opacity: .68;
+                mask-image: radial-gradient(ellipse at 72% 42%, #000 28%, transparent 100%);
+            }
+            .features { grid-template-columns: 1fr; gap: 12px; margin-bottom: 44px; }
+            .feature-card { min-height: 0; }
         }
         @media (max-width: 540px) {
             .shell { width: min(100% - 28px, 1140px); }
-            .topbar { padding: 19px 0; }
-            .hero { padding: 25px 0 45px; }
-            .portals { grid-template-columns: 1fr; }
-            .portal { min-height: 155px; }
-            .top-link { font-size: 13px; }
+            .topbar { padding: 5px 14px; }
+            .brand-logo { width: 142px; height: 78px; }
+            .topbar-nav { gap: 7px; }
+            .nav-action { gap: 5px; padding: 9px 8px; font-size: 11px; }
+            .hero { padding: 25px 0 40px; }
+            .hero-background { height: 330px; opacity: .62; }
+            .portals { grid-template-columns: 1fr; gap: 13px; margin-top: 30px; }
+            .portal { min-height: 155px; padding: 20px; }
+            .feature-card { padding: 19px; }
+        }
+        @media (max-width: 375px) {
+            .brand-logo { width: 124px; height: 70px; }
+            .nav-action { padding: 8px 7px; font-size: 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
     </style>
 </head>
 <body>
-    <header class="shell topbar">
+    <header class="topbar">
         <a class="brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
-            <span class="brand-mark" aria-hidden="true">+</span>
-            <span>ANUKRAMA</span>
+            <img class="brand-logo" src="{{ url_for('static', filename='images/logo.jpeg') }}"
+                 alt="" width="180" height="96">
         </a>
-        <a class="top-link" href="{{ url_for('patient_register') }}">Create a patient account</a>
+        <nav class="topbar-nav" aria-label="Main navigation">
+            <a class="nav-action" href="{{ url_for('patient_login') }}">Patient Portal <span class="nav-arrow" aria-hidden="true">→</span></a>
+            <a class="nav-action" href="{{ url_for('doctor_login') }}">Doctor Portal <span class="nav-arrow" aria-hidden="true">→</span></a>
+        </nav>
     </header>
 
     <main class="shell">
         <section class="hero">
-            <div>
+            <div class="hero-background" aria-hidden="true"></div>
+            <div class="hero-content">
                 <div class="eyebrow">Digital clinic queue management</div>
                 <h1>Care that moves in the right order.</h1>
                 <p class="hero-copy">
@@ -102,7 +198,7 @@
                 </p>
                 <div class="hero-note"><span></span> Thoughtful care. Better-coordinated visits.</div>
                 <div class="portals">
-                    <a class="portal" href="{{ url_for('patient_login') }}">
+                    <a class="portal reveal" data-reveal href="{{ url_for('patient_login') }}">
                         <span class="portal-icon" aria-hidden="true">P</span>
                         <div>
                             <h2>Patient Portal</h2>
@@ -110,7 +206,7 @@
                         </div>
                         <span class="portal-arrow" aria-hidden="true">→</span>
                     </a>
-                    <a class="portal" href="{{ url_for('doctor_login') }}">
+                    <a class="portal reveal" data-reveal href="{{ url_for('doctor_login') }}">
                         <span class="portal-icon" aria-hidden="true">D</span>
                         <div>
                             <h2>Doctor Portal</h2>
@@ -118,26 +214,39 @@
                         </div>
                         <span class="portal-arrow" aria-hidden="true">→</span>
                     </a>
+                    <a class="portal reveal" data-reveal href="{{ url_for('admin_login') }}">
+                        <span class="portal-icon" aria-hidden="true">A</span>
+                        <div>
+                            <h2>Admin Portal</h2>
+                            <p>Manage patient records and hospital information securely.</p>
+                        </div>
+                        <span class="portal-arrow" aria-hidden="true">→</span>
+                    </a>
                 </div>
             </div>
-            <div class="art-card" aria-label="Illustration of a connected healthcare clinic">
-                <svg class="clinic-illustration" viewBox="0 0 360 290" role="img" aria-hidden="true">
-                    <rect x="62" y="101" width="236" height="148" rx="18" fill="#fff"/>
-                    <path d="M52 105 180 34l128 71" fill="#fff" stroke="#69b9aa" stroke-width="8" stroke-linejoin="round"/>
-                    <path d="M91 249v-73h57v73M179 140h39v40h-39zM240 140h30v35h-30z" fill="#dcf3ee"/>
-                    <path d="M187 160h23M198.5 148.5v23" stroke="#138d83" stroke-width="6" stroke-linecap="round"/>
-                    <rect x="157" y="194" width="47" height="55" rx="5" fill="#b9e7dc"/>
-                    <path d="M81 119h198" stroke="#e6f5f1" stroke-width="6"/>
-                    <circle cx="281" cy="68" r="24" fill="#b5e3d9"/>
-                    <path d="M281 56v24M269 68h24" stroke="#138d83" stroke-width="6" stroke-linecap="round"/>
-                    <circle cx="63" cy="68" r="10" fill="#82cdbd"/>
-                    <circle cx="307" cy="207" r="9" fill="#82cdbd"/>
-                    <path d="M42 249h275" stroke="#72b9aa" stroke-width="7" stroke-linecap="round"/>
-                    <path d="M112 226h16M232 226h16" stroke="#8acfc0" stroke-width="7" stroke-linecap="round"/>
-                </svg>
-            </div>
+        </section>
+        <section class="features" aria-label="ANUKRAMA benefits">
+            <article class="feature-card reveal" data-reveal>
+                <span class="feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 14l2.2 2.2 5-5"/></svg>
+                </span>
+                <div><h2>Easy Booking</h2><p>Choose your department, doctor, and appointment in a few simple steps.</p></div>
+            </article>
+            <article class="feature-card reveal" data-reveal>
+                <span class="feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/><circle cx="12" cy="12" r="9"/></svg>
+                </span>
+                <div><h2>Live Queue Updates</h2><p>Follow your token and see queue progress as your visit approaches.</p></div>
+            </article>
+            <article class="feature-card reveal" data-reveal>
+                <span class="feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/><path d="M8.5 12h2l1.2-2.5 1.7 5 1.1-2.5h1"/></svg>
+                </span>
+                <div><h2>Better Patient Care</h2><p>Help make clinic visits calmer, clearer, and better coordinated.</p></div>
+            </article>
         </section>
         <footer>© ANUKRAMA · Digital Clinic Queue Management System</footer>
     </main>
+    <script src="{{ url_for('static', filename='JavaScript/homepage.js') }}" defer></script>
 </body>
 </html>
