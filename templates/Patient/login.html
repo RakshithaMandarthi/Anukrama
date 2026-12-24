@@ -3,88 +3,68 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effaf8">
+    <meta name="theme-color" content="#eaf3f8">
     <title>Patient Login | ANUKRAMA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-auth.css') }}">
 </head>
-<body>
-    <main class="auth-shell">
-        <section class="auth-aside patient-aside">
-            <a class="brand brand-light" href="{{ url_for('home') }}">
-                <span class="brand-mark" aria-hidden="true">+</span>
-                <span>ANUKRAMA</span>
-            </a>
-            <div class="aside-copy">
-                <span class="eyebrow">Patient portal</span>
-                <h1>Your care journey, thoughtfully organised.</h1>
-                <p>Order in Every Queue, Care in Every Visit.</p>
-            </div>
-            <div class="aside-decoration" aria-hidden="true">
-                <span class="pulse pulse-one"></span>
-                <span class="pulse pulse-two"></span>
-                <span class="pulse pulse-three"></span>
-                <span class="plus-sign">+</span>
-            </div>
-            <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
-        </section>
+<body class="patient-auth-page">
+    <header class="auth-header">
+        <a class="auth-brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
+            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="ANUKRAMA logo" width="1536" height="1024">
+            <span>ANUKRAMA</span>
+        </a>
+        <a class="auth-home" href="{{ url_for('home') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 19-7-7 7-7M3 12h18"/></svg>
+            Home
+        </a>
+    </header>
 
-        <section class="auth-main">
-            <div class="mobile-brand">
-                <a class="brand" href="{{ url_for('home') }}">
-                    <span class="brand-mark" aria-hidden="true">+</span>
-                    <span>ANUKRAMA</span>
-                </a>
+    <main class="auth-main">
+        <section class="auth-card login-card">
+            <div class="auth-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="10"/></svg>
             </div>
-            <div class="auth-card">
-                <div class="mobile-eyebrow">Patient Portal</div>
-                <div class="welcome-icon" aria-hidden="true">P</div>
-                <p class="eyebrow desktop-eyebrow">Patient Portal</p>
-                <h2>Welcome back</h2>
-                <p class="subheading">Sign in to continue to your patient account.</p>
+            <p class="auth-eyebrow">Patient portal</p>
+            <h1>Patient Login</h1>
+            <p class="auth-intro">Welcome back! Please login to continue.</p>
 
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div class="flash-list" aria-live="polite">
-                            {% for category, message in messages %}
-                                <p class="flash flash-{{ category }}">{{ message }}</p>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-list" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="flash flash-{{ category }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-                <form method="post" action="{{ url_for('patient_login') }}" class="auth-form">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <form method="post" action="{{ url_for('patient_login') }}" class="auth-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
                     <label for="identifier">Patient ID</label>
-                    <input id="identifier" name="identifier" type="text"
-                           placeholder="Enter your Patient ID" maxlength="254"
-                           autocomplete="username" required>
-
-                    <div class="label-row">
-                        <label for="password">Password</label>
-                    </div>
+                    <input id="identifier" name="identifier" type="text" maxlength="32"
+                           placeholder="Enter your Patient ID" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="password">Phone Number</label>
                     <div class="password-wrap">
-                        <input id="password" name="password" type="password"
-                               placeholder="Enter your password" autocomplete="current-password"
-                               required>
+                        <input id="password" name="password" type="password" inputmode="numeric"
+                               placeholder="Enter your registered phone number"
+                               autocomplete="current-password" required>
                         <button class="password-toggle" type="button" data-password-toggle
-                                aria-label="Show password" aria-pressed="false">Show</button>
+                                aria-label="Show phone number" aria-pressed="false">Show</button>
                     </div>
+                    <small class="field-help">Use the phone number you provided during registration.</small>
+                </div>
+                <button class="auth-button" type="submit">Login <span aria-hidden="true">→</span></button>
+            </form>
 
-                    <button class="primary-button" type="submit">Sign in to Patient Portal</button>
-                </form>
-
-                <p class="register-prompt">
-                    New patient?
-                    <a href="{{ url_for('patient_register') }}">Register here</a>
-                </p>
-                <a class="back-link back-mobile" href="{{ url_for('home') }}">← Back to Home</a>
-                <p class="privacy-note"><span aria-hidden="true">✓</span> Your account information is protected.</p>
-            </div>
-            <footer class="auth-footer">© ANUKRAMA · Digital Clinic Queue Management System</footer>
+            <p class="auth-switch">Don't have an account? <a href="{{ url_for('patient_register') }}">Register here</a></p>
         </section>
+        <footer class="auth-footer">© ANUKRAMA · Smart Hospital Queue Management System</footer>
     </main>
     <script src="{{ url_for('static', filename='JavaScript/patient-login.js') }}" defer></script>
 </body>

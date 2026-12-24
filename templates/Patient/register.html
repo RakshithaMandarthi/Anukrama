@@ -3,41 +3,43 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effaf8">
+    <meta name="theme-color" content="#eaf3f8">
     <title>Patient Registration | ANUKRAMA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-register.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-auth.css') }}">
 </head>
-<body>
-    <header class="register-header">
-        <a class="brand" href="{{ url_for('home') }}">
-            <span class="brand-mark" aria-hidden="true">+</span>
+<body class="patient-auth-page">
+    <header class="auth-header">
+        <a class="auth-brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
+            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="ANUKRAMA logo" width="1536" height="1024">
             <span>ANUKRAMA</span>
         </a>
-        <a class="header-link" href="{{ url_for('patient_login') }}">Already registered? Sign in</a>
+        <a class="auth-home" href="{{ url_for('home') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 19-7-7 7-7M3 12h18"/></svg>
+            Home
+        </a>
     </header>
 
-    <main class="register-shell">
+    <main class="auth-main auth-main-register">
         <section class="register-intro">
             <div>
                 <p class="eyebrow">Patient portal · New account</p>
-                <h1>Let’s get you ready for your visit.</h1>
-                <p class="intro-copy">
-                    Share a few details to create your patient account and make your clinic visit more organised.
-                </p>
+                <h1>Patient Registration</h1>
+                <p class="intro-copy">Create your account to make your hospital visit more organised.</p>
             </div>
-            <div class="secure-note"><span aria-hidden="true">✓</span> Your information is handled with care.</div>
         </section>
 
         <section class="form-card">
             <div class="form-card-heading">
                 <div>
-                    <h2>Patient registration</h2>
+                    <h2>Your details</h2>
                     <p>Fields marked with <span aria-hidden="true">*</span> are required.</p>
                 </div>
-                <span class="step-indicator">01 <i>/</i> 01</span>
+                <span class="step-indicator" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="10"/></svg>
+                </span>
             </div>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -62,13 +64,6 @@
                                    autocomplete="name" value="{{ form_data.get('full_name', '') }}"
                                    placeholder="Enter your full name" required>
                         </div>
-                        <div class="field field-wide">
-                            <label for="patient_id">Patient ID</label>
-                            <input id="patient_id" name="patient_id" type="text"
-                                   value="Generated automatically after registration" readonly
-                                   aria-describedby="patient-id-help">
-                            <small id="patient-id-help">Your permanent Patient ID will appear in the registration confirmation.</small>
-                        </div>
                         <div class="field">
                             <label for="date_of_birth">Date of birth <span>*</span></label>
                             <input id="date_of_birth" name="date_of_birth" type="date"
@@ -85,8 +80,8 @@
                             <small>Calculated automatically; it is not stored separately.</small>
                         </div>
                         <div class="field">
-                            <label for="gender">Gender <span>*</span></label>
-                            <select id="gender" name="gender" required>
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender">
                                 <option value="">Select gender</option>
                                 <option value="Male" {% if form_data.get('gender') == 'Male' %}selected{% endif %}>Male</option>
                                 <option value="Female" {% if form_data.get('gender') == 'Female' %}selected{% endif %}>Female</option>
@@ -100,44 +95,39 @@
                                    autocomplete="tel" value="{{ form_data.get('phone', '') }}"
                                    placeholder="7 to 15 digits" required>
                         </div>
-                        <div class="field">
-                            <label for="email">Email address <span>*</span></label>
-                            <input id="email" name="email" type="email" maxlength="254"
-                                   autocomplete="email" value="{{ form_data.get('email', '') }}"
-                                   placeholder="you@example.com" required>
-                        </div>
-                        <div class="field">
-                            <label for="password">Password <span>*</span></label>
-                            <input id="password" name="password" type="password" minlength="8"
-                                   maxlength="128" autocomplete="new-password"
-                                   placeholder="At least 8 characters" required>
-                        </div>
-                        <div class="field">
-                            <label for="confirm_password">Confirm password <span>*</span></label>
-                            <input id="confirm_password" name="confirm_password" type="password"
-                                   minlength="8" maxlength="128" autocomplete="new-password"
-                                   placeholder="Enter your password again" required>
-                        </div>
                     </div>
                 </fieldset>
 
                 <fieldset class="form-section">
-                    <legend><span class="section-number">02</span> Complete address</legend>
+                    <legend><span class="section-number">02</span> Address</legend>
                     <div class="field">
                         <label for="address">Complete address <span>*</span></label>
                         <textarea id="address" name="address" rows="4" maxlength="150"
                                   placeholder="Enter your complete address (up to 150 characters)"
                                   required>{{ form_data.get('address', '') }}</textarea>
                         <div class="field-foot">
-                            <small>Stored in the existing address field.</small>
                             <small><span id="address-count">{{ form_data.get('address', '')|length }}</span>/150</small>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="district">District <span>*</span></label>
+                            <input id="district" name="district" type="text" maxlength="100"
+                                   value="{{ form_data.get('district', '') }}"
+                                   placeholder="Enter your district" required>
+                        </div>
+                        <div class="field">
+                            <label for="pincode">PIN code <span>*</span></label>
+                            <input id="pincode" name="pincode" type="text" inputmode="numeric"
+                                   pattern="[0-9]{6}" minlength="6" maxlength="6"
+                                   value="{{ form_data.get('pincode', '') }}"
+                                   placeholder="6-digit PIN code" required>
                         </div>
                     </div>
                 </fieldset>
 
                 <fieldset class="form-section">
-                    <legend><span class="section-number">03</span> Parent or guardian information</legend>
-                    <p class="section-help">Guardian details are required for every patient.</p>
+                    <legend><span class="section-number">03</span> Guardian information</legend>
                     <div class="form-grid">
                         <div class="field">
                             <label for="guardian_name">Guardian full name <span>*</span></label>
@@ -159,7 +149,7 @@
                     <span class="notice-icon" aria-hidden="true">i</span>
                     <p>
                         <strong>Your Patient ID is generated automatically.</strong>
-                        Passwords are securely hashed before storage. Keep your sign-in details private.
+                        Your registered phone number will be your login password and is securely hashed.
                     </p>
                 </aside>
 
@@ -168,12 +158,10 @@
                 </button>
                 <p class="form-terms">By registering, you confirm that the information above is accurate.</p>
             </form>
+            <p class="auth-switch">Already have an account? <a href="{{ url_for('patient_login') }}">Login here</a></p>
         </section>
 
-        <footer class="register-footer">
-            <a href="{{ url_for('home') }}">← Back to Home</a>
-            <span>© ANUKRAMA</span>
-        </footer>
+        <footer class="auth-footer">© ANUKRAMA · Smart Hospital Queue Management System</footer>
     </main>
     <script src="{{ url_for('static', filename='JavaScript/patient-register.js') }}" defer></script>
 </body>
