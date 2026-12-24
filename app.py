@@ -389,11 +389,11 @@ def patient_login():
             flash("This form expired. Please try again.", "error")
             return render_template("Patient/login.html"), 400
 
-        identifier = request.form.get("identifier", "").strip()
+        patient_id = request.form.get("identifier", "").strip().upper()
         password = request.form.get("password", "")
 
-        if not identifier or not password:
-            flash("Enter your email address or phone number and password.", "error")
+        if not patient_id or not password:
+            flash("Enter your Patient ID and password.", "error")
             return render_template("Patient/login.html")
 
         connection = None
@@ -403,19 +403,14 @@ def patient_login():
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 """
-                SELECT p.patient_id, p.full_name, p.phone, p.email,
-                       p.date_of_birth, p.gender, u.user_id, u.role_name,
-                       u.password_hash
+                SELECT p.patient_id, p.full_name, p.phone, p.date_of_birth,
+                       p.gender, u.user_id, u.role_name, u.password_hash
                 FROM patients AS p
                 JOIN users AS u ON u.user_id = p.user_id
-                WHERE (
-                    LOWER(TRIM(p.email)) = LOWER(%s)
-                    OR p.phone = %s
-                    OR p.patient_id = %s
-                )
+                WHERE p.patient_id = %s
                   AND LOWER(TRIM(u.role_name)) = 'patient'
                 """,
-                (identifier, identifier, identifier.upper()),
+                (patient_id,),
             )
             user = cursor.fetchone()
 
@@ -426,7 +421,7 @@ def patient_login():
                 session["profile_id"] = user["patient_id"]
                 session["patient_name"] = user["full_name"]
                 session["patient_phone"] = user["phone"]
-                session["patient_email"] = user["email"] or ""
+                session["patient_email"] = ""
                 session["patient_date_of_birth"] = (
                     user["date_of_birth"].isoformat()
                     if user["date_of_birth"] is not None

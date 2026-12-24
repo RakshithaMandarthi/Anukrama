@@ -57,9 +57,9 @@
 
                 <form method="post" action="{{ url_for('patient_login') }}" class="auth-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                    <label for="identifier">Email address or phone number</label>
+                    <label for="identifier">Patient ID</label>
                     <input id="identifier" name="identifier" type="text"
-                           placeholder="you@example.com or your phone number" maxlength="254"
+                           placeholder="Enter your Patient ID" maxlength="254"
                            autocomplete="username" required>
 
                     <div class="label-row">
