@@ -8,15 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-login.css') }}">
 </head>
 <body>
     <main class="auth-shell doctor-shell">
         <section class="auth-aside doctor-aside">
-            <a class="brand brand-light" href="{{ url_for('home') }}">
-                <span class="brand-mark" aria-hidden="true">+</span>
-                <span>ANUKRAMA</span>
-            </a>
+            <div class="brand-light">{% include "_branding.html" %}</div>
             <div class="aside-copy">
                 <span class="eyebrow">Doctor portal</span>
                 <h1>More focus on care. Less friction in the day.</h1>
@@ -33,10 +31,7 @@
 
         <section class="auth-main">
             <div class="mobile-brand">
-                <a class="brand" href="{{ url_for('home') }}">
-                    <span class="brand-mark" aria-hidden="true">+</span>
-                    <span>ANUKRAMA</span>
-                </a>
+                {% include "_branding.html" %}
             </div>
             <div class="auth-card">
                 <div class="mobile-eyebrow">Doctor Portal</div>

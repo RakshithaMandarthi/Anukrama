@@ -8,14 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-auth.css') }}">
 </head>
 <body class="patient-auth-page">
     <header class="auth-header">
-        <a class="auth-brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
-            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="ANUKRAMA logo" width="1536" height="1024">
-            <span>ANUKRAMA</span>
-        </a>
+        <div class="auth-brand">{% include "_branding.html" %}</div>
         <a class="auth-home" href="{{ url_for('home') }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 19-7-7 7-7M3 12h18"/></svg>
             Home
@@ -27,6 +25,16 @@
             <div>
                 <p class="eyebrow">Patient portal · New account</p>
                 <h1>Patient Registration</h1>
+                <p class="patient-tagline" aria-label="Order in Every Queue, Care in Every Visit">
+                    <span aria-hidden="true">Order</span>
+                    <span aria-hidden="true">in</span>
+                    <span aria-hidden="true">Every</span>
+                    <span aria-hidden="true">Queue,</span>
+                    <span aria-hidden="true">Care</span>
+                    <span aria-hidden="true">in</span>
+                    <span aria-hidden="true">Every</span>
+                    <span aria-hidden="true">Visit</span>
+                </p>
                 <p class="intro-copy">Create your account to make your hospital visit more organised.</p>
             </div>
         </section>
@@ -37,21 +45,47 @@
                     <h2>Your details</h2>
                     <p>Fields marked with <span aria-hidden="true">*</span> are required.</p>
                 </div>
-                <span class="step-indicator" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="10"/></svg>
+                <span class="step-indicator">
+                    <img src="{{ url_for('static', filename='images/logo.jpeg') }}"
+                         alt="ANUKRAMA logo" width="1536" height="1024">
                 </span>
             </div>
 
+            {% set registration_result = namespace(category='', patient_id='') %}
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     <div class="flash-list" aria-live="polite">
                         {% for category, message in messages %}
-                            <p class="flash flash-{{ category }}">{{ message }}</p>
+                            {% if category in ["registration_success", "registration_duplicate"] %}
+                                {% set registration_result.category = category %}
+                                {% set registration_result.patient_id = message %}
+                            {% else %}
+                                <p class="flash flash-{{ category }}">{{ message }}</p>
+                            {% endif %}
                         {% endfor %}
                     </div>
                 {% endif %}
             {% endwith %}
 
+            {% if registration_result.category == "registration_duplicate" %}
+            <section class="registration-result registration-duplicate" aria-live="polite">
+                <span class="duplicate-icon" aria-hidden="true">✓</span>
+                <h2>Patient Already Registered</h2>
+                <p>This patient is already registered. Please use your existing Patient ID to log in.</p>
+                <p class="patient-id-label">Your Existing Patient ID:</p>
+                <p class="patient-id-value"><strong>{{ registration_result.patient_id }}</strong></p>
+                <a class="success-login" href="{{ url_for('patient_login') }}">Go to Patient Login <span aria-hidden="true">→</span></a>
+            </section>
+            {% elif registration_result.category == "registration_success" %}
+            <section class="registration-success" aria-live="polite">
+                <span class="success-check" aria-hidden="true">✓</span>
+                <h2>Registration Successful!</h2>
+                <p>Your Patient ID is:</p>
+                <p class="patient-id-value"><strong>{{ registration_result.patient_id }}</strong></p>
+                <p class="success-help">Save this ID to log in to your patient account.</p>
+                <a class="success-login" href="{{ url_for('patient_login') }}">Go to Patient Login <span aria-hidden="true">→</span></a>
+            </section>
+            {% else %}
             <form method="post" action="{{ url_for('patient_register') }}" id="patient-registration-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
 
@@ -91,9 +125,11 @@
                         <div class="field">
                             <label for="phone">Phone number <span>*</span></label>
                             <input id="phone" name="phone" type="tel" inputmode="numeric"
-                                   pattern="[0-9]{7,15}" minlength="7" maxlength="15"
+                                   pattern="[6-9][0-9]{9}" minlength="10"
+                                   aria-describedby="phone-error"
                                    autocomplete="tel" value="{{ form_data.get('phone', '') }}"
-                                   placeholder="7 to 15 digits" required>
+                                   placeholder="10-digit Indian mobile number" required>
+                            <small class="field-error" id="phone-error" aria-live="polite" hidden></small>
                         </div>
                     </div>
                 </fieldset>
@@ -103,25 +139,29 @@
                     <div class="field">
                         <label for="address">Complete address <span>*</span></label>
                         <textarea id="address" name="address" rows="4" maxlength="150"
-                                  placeholder="Enter your complete address (up to 150 characters)"
+                                  placeholder="Include village, district, state and PIN code (up to 150 characters)"
                                   required>{{ form_data.get('address', '') }}</textarea>
                         <div class="field-foot">
                             <small><span id="address-count">{{ form_data.get('address', '')|length }}</span>/150</small>
                         </div>
                     </div>
-                    <div class="form-grid">
+                    <div class="form-grid address-extra-fields">
                         <div class="field">
                             <label for="district">District <span>*</span></label>
                             <input id="district" name="district" type="text" maxlength="100"
+                                   aria-describedby="district-error"
                                    value="{{ form_data.get('district', '') }}"
                                    placeholder="Enter your district" required>
+                            <small class="field-error" id="district-error" aria-live="polite" hidden></small>
                         </div>
                         <div class="field">
-                            <label for="pincode">PIN code <span>*</span></label>
+                            <label for="pincode">PIN Code <span>*</span></label>
                             <input id="pincode" name="pincode" type="text" inputmode="numeric"
-                                   pattern="[0-9]{6}" minlength="6" maxlength="6"
+                                   pattern="[1-9][0-9]{5}" minlength="6" maxlength="6"
+                                   aria-describedby="pincode-error"
                                    value="{{ form_data.get('pincode', '') }}"
-                                   placeholder="6-digit PIN code" required>
+                                   placeholder="6-digit Indian PIN code" required>
+                            <small class="field-error" id="pincode-error" aria-live="polite" hidden></small>
                         </div>
                     </div>
                 </fieldset>
@@ -138,9 +178,11 @@
                         <div class="field">
                             <label for="guardian_phone">Guardian phone number <span>*</span></label>
                             <input id="guardian_phone" name="guardian_phone" type="tel"
-                                   inputmode="numeric" pattern="[0-9]{7,15}" minlength="7"
-                                   maxlength="15" value="{{ form_data.get('guardian_phone', '') }}"
-                                   placeholder="7 to 15 digits" required>
+                                   inputmode="numeric" pattern="[6-9][0-9]{9}" minlength="10"
+                                   aria-describedby="guardian-phone-error"
+                                   value="{{ form_data.get('guardian_phone', '') }}"
+                                   placeholder="10-digit Indian mobile number" required>
+                            <small class="field-error" id="guardian-phone-error" aria-live="polite" hidden></small>
                         </div>
                     </div>
                 </fieldset>
@@ -159,6 +201,7 @@
                 <p class="form-terms">By registering, you confirm that the information above is accurate.</p>
             </form>
             <p class="auth-switch">Already have an account? <a href="{{ url_for('patient_login') }}">Login here</a></p>
+            {% endif %}
         </section>
 
         <footer class="auth-footer">© ANUKRAMA · Smart Hospital Queue Management System</footer>

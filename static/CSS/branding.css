@@ -1,0 +1,37 @@
+.anukrama-brand {
+    display: inline-flex;
+    width: fit-content;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px 5px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(19, 55, 82, .1);
+    text-decoration: none;
+}
+
+.anukrama-brand img {
+    display: block;
+    width: clamp(112px, 12vw, 148px);
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+.anukrama-brand-tagline {
+    display: block;
+    margin-top: -5px;
+    color: #153b60;
+    font: 700 11px/1.35 "DM Sans", Arial, sans-serif;
+    letter-spacing: .01em;
+    text-align: center;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .anukrama-brand img { width: clamp(100px, 29vw, 120px); }
+    .anukrama-brand-tagline { font-size: 10px; }
+}

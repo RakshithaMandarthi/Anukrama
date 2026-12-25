@@ -25,9 +25,8 @@ a { color: inherit; text-decoration: none; }
 .icon { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.doctor-header { position: relative; z-index: 3; display: flex; min-height: 80px; align-items: center; padding: 0 36px; border-bottom: 1px solid var(--line); background: #fff; }
-.doctor-brand { display: inline-flex; width: 250px; align-items: center; gap: 11px; color: #183b52; font: 800 18px "Manrope", sans-serif; letter-spacing: .09em; }
-.brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 13px; color: #fff; background: var(--blue); box-shadow: 0 7px 15px #2869bf30; font: 500 27px "DM Sans", sans-serif; letter-spacing: 0; }
+.doctor-header { position: relative; z-index: 3; display: flex; min-height: 128px; align-items: center; padding: 0 36px; border-bottom: 1px solid var(--line); background: #fff; }
+.doctor-brand { display: inline-flex; width: 250px; align-items: center; }
 .doctor-welcome { display: grid; gap: 3px; margin-right: auto; }
 .doctor-welcome strong { font: 700 15px "Manrope", sans-serif; }
 .doctor-welcome > span { color: var(--muted); font-size: 12px; }
@@ -39,7 +38,7 @@ a { color: inherit; text-decoration: none; }
 .logout-button:hover { border-color: #b9cce2; color: var(--blue); background: #f8fbff; }
 .logout-button .icon { width: 16px; height: 16px; }
 
-.doctor-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 80px); }
+.doctor-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 128px); }
 .doctor-sidebar { display: flex; min-width: 0; flex-direction: column; padding: 28px 17px 21px; border-right: 1px solid var(--line); background: #fff; }
 .sidebar-label { margin: 2px 13px 13px; color: #94a2b0; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
 .doctor-nav { display: grid; gap: 5px; }
@@ -186,10 +185,10 @@ a { color: inherit; text-decoration: none; }
     .patient-card-content { min-height: 125px; }
 }
 @media (max-width: 780px) {
-    .doctor-header { min-height: 70px; padding: 0 20px; }
-    .doctor-brand { width: auto; font-size: 16px; }
+    .doctor-header { min-height: 106px; padding: 0 20px; }
+    .doctor-brand { width: auto; }
     .doctor-welcome { margin-left: 22px; }
-    .doctor-layout { grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 70px); }
+    .doctor-layout { grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 106px); }
     .doctor-sidebar { position: sticky; z-index: 2; top: 0; display: block; min-width: 0; max-width: 100vw; overflow: hidden; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
     .sidebar-label, .sidebar-note, .doctor-logout-form { display: none; }
     .doctor-nav { display: flex; width: 100%; min-width: 0; gap: 5px; overflow-x: auto; scrollbar-width: thin; }
@@ -199,16 +198,15 @@ a { color: inherit; text-decoration: none; }
     .header-tools { gap: 12px; }
 }
 @media (max-width: 560px) {
-    .doctor-header { min-height: 64px; padding: 0 14px; }
-    .doctor-brand { gap: 8px; font-size: 13px; letter-spacing: .07em; }
-    .brand-mark { width: 33px; height: 33px; border-radius: 11px; font-size: 23px; }
+    .doctor-header { min-height: 96px; padding: 0 14px; }
+    .doctor-brand { gap: 8px; }
     .doctor-welcome { display: none; }
     .header-tools { gap: 8px; }
     .date-time { max-width: 145px; gap: 5px; font-size: 9px; }
     .date-time .icon { width: 15px; height: 15px; }
     .logout-button { min-height: 35px; gap: 5px; padding: 0 9px; font-size: 10px; }
     .logout-button .icon { width: 14px; height: 14px; }
-    .doctor-layout { min-height: calc(100vh - 64px); }
+    .doctor-layout { min-height: calc(100vh - 96px); }
     .doctor-main { padding: 21px 14px 15px; }
     .page-heading { align-items: flex-start; margin-bottom: 18px; }
     .page-heading h1 { font-size: 25px; }

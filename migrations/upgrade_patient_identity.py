@@ -2,6 +2,9 @@
 
 Run from the repository root after setting MYSQL_USER and MYSQL_PASSWORD:
     python migrations\\upgrade_patient_identity.py
+
+This migration keeps patient_id unique while replacing a single-column unique
+phone index with a non-unique index so family members can share a phone number.
 """
 
 import sys
@@ -201,7 +204,7 @@ def migrate():
         if patient_columns["email"]["CHARACTER_MAXIMUM_LENGTH"] < 254:
             raise RuntimeError("patients.email cannot store a complete email address.")
 
-        for column_name in ("patient_id", "phone"):
+        for column_name in ("patient_id",):
             duplicates = _duplicate_group_count(
                 cursor,
                 f"`{column_name}`",
@@ -222,13 +225,37 @@ def migrate():
             )
 
         indexes = _unique_indexes(cursor)
-        for column_name in ("patient_id", "phone", "email"):
+        for index_name, columns in list(indexes.items()):
+            if (
+                len(columns) == 1
+                and columns[0][0] == "phone"
+                and columns[0][1] == 0
+            ):
+                cursor.execute(
+                    f"ALTER TABLE patients DROP INDEX `{index_name}`"
+                )
+                del indexes[index_name]
+
+        for column_name in ("patient_id", "email"):
             if not _has_single_column_unique_index(indexes, column_name):
                 index_name = _index_name(indexes, "uq_patients_" + column_name)
                 cursor.execute(
                     f"ALTER TABLE patients ADD UNIQUE INDEX `{index_name}` (`{column_name}`)"
                 )
                 indexes[index_name] = [(column_name, 0)]
+
+        has_non_unique_phone_index = any(
+            len(columns) == 1
+            and columns[0][0] == "phone"
+            and columns[0][1] == 1
+            for columns in indexes.values()
+        )
+        if not has_non_unique_phone_index:
+            index_name = _index_name(indexes, "ix_patients_phone")
+            cursor.execute(
+                f"ALTER TABLE patients ADD INDEX `{index_name}` (`phone`)"
+            )
+            indexes[index_name] = [("phone", 1)]
 
         counter_columns = _columns(cursor, "patient_id_settings")
         if (

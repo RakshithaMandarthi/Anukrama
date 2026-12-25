@@ -8,14 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient-auth.css') }}">
 </head>
 <body class="patient-auth-page">
     <header class="auth-header">
-        <a class="auth-brand" href="{{ url_for('home') }}" aria-label="ANUKRAMA home">
-            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="ANUKRAMA logo" width="1536" height="1024">
-            <span>ANUKRAMA</span>
-        </a>
+        <div class="auth-brand">{% include "_branding.html" %}</div>
         <a class="auth-home" href="{{ url_for('home') }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 19-7-7 7-7M3 12h18"/></svg>
             Home

@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-dashboard.css') }}">
 </head>
 <body class="doctor-dashboard" data-doctor-id="{{ profile_id }}" data-doctor-default-name="{{ doctor_name or 'Dr. Kiran' }}">
@@ -27,9 +28,8 @@
         <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     </svg>
     <header class="doctor-header">
-        <a class="doctor-brand" href="{{ url_for('doctor_dashboard') }}" aria-label="SMARTCARE doctor dashboard">
-            <span class="brand-mark" aria-hidden="true">+</span><span>SMARTCARE</span>
-        </a>
+        {% set brand_link_endpoint = "doctor_dashboard" %}
+        <div class="doctor-brand">{% include "_branding.html" %}</div>
         <div class="doctor-welcome">
             <strong>Welcome, <span data-doctor-name>{{ doctor_name or "Dr. Kiran" }}</span></strong>
             <span>Focused care. Better flow.</span>
@@ -132,7 +132,7 @@
                 </section>
                 <p class="profile-note">Profile edits are saved in this browser prototype.</p>
             </section>
-            <footer class="doctor-footer"><span>© SMARTCARE · Smart Hospital Queue Management System</span><span>Care with clarity.</span></footer>
+            <footer class="doctor-footer"><span>© ANUKRAMA · Smart Hospital Queue Management System</span><span>Care with clarity.</span></footer>
         </main>
     </div>
     <script src="{{ url_for('static', filename='JavaScript/doctor-dashboard.js') }}" defer></script>

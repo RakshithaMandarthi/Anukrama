@@ -36,9 +36,10 @@ app.config.update(
     in {"1", "true", "yes"},
 )
 
-PHONE_PATTERN = re.compile(r"^[0-9]{7,15}$")
-PINCODE_PATTERN = re.compile(r"^[0-9]{6}$")
-PATIENT_ID_LOCK_NAME = "anukrama_patient_id_sequence"
+PHONE_PATTERN = re.compile(r"^[6-9][0-9]{9}$")
+PINCODE_PATTERN = re.compile(r"^[1-9][0-9]{5}$")
+INVALID_PHONE_MESSAGE = "Please enter a valid 10-digit Indian mobile number."
+INVALID_PINCODE_MESSAGE = "Please enter a valid 6-digit Indian PIN code."
 PATIENT_ROLES = {
     1: "patient",
     2: "doctor",
@@ -121,19 +122,55 @@ def _render_registration(form_data=None, age=None, status_code=200):
     )
 
 
-def _next_patient_id(cursor):
+def _lock_patient_id_settings(cursor):
     cursor.execute(
         """
-        SELECT COALESCE(
-            MAX(CAST(SUBSTRING(patient_id, 2) AS UNSIGNED)),
-            0
-        ) AS last_number
-        FROM patients
-        WHERE patient_id REGEXP '^P[0-9]+$'
-        """
+        SELECT setting_id, id_prefix, starting_number, next_number,
+               number_of_digits
+        FROM patient_id_settings
+        WHERE setting_id = %s
+        FOR UPDATE
+        """,
+        (1,),
     )
-    last_number = cursor.fetchone()["last_number"] or 0
-    return f"P{int(last_number) + 1:03d}"
+    settings = cursor.fetchone()
+    if settings is None:
+        raise PatientIdGenerationError(
+            "The patient ID settings are not configured."
+        )
+    return settings
+
+
+def _next_patient_id(cursor, settings):
+    try:
+        prefix = settings["id_prefix"]
+        starting_number = int(settings["starting_number"])
+        next_number = max(int(settings["next_number"]), starting_number)
+        number_of_digits = int(settings["number_of_digits"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise PatientIdGenerationError(
+            "The patient ID settings are invalid."
+        ) from error
+
+    if not prefix or number_of_digits < 1:
+        raise PatientIdGenerationError(
+            "The patient ID settings are invalid."
+        )
+
+    patient_id = f"{prefix}{next_number:0{number_of_digits}d}"
+    cursor.execute(
+        """
+        UPDATE patient_id_settings
+        SET next_number = %s
+        WHERE setting_id = %s
+        """,
+        (next_number + 1, settings["setting_id"]),
+    )
+    if cursor.rowcount != 1:
+        raise PatientIdGenerationError(
+            "The patient ID settings could not be updated."
+        )
+    return patient_id
 
 
 @app.route("/")
@@ -175,12 +212,12 @@ def patient_register():
         "full_name": request.form.get("full_name", "").strip(),
         "date_of_birth": request.form.get("date_of_birth", "").strip(),
         "gender": request.form.get("gender", "").strip(),
-        "phone": request.form.get("phone", "").strip(),
+        "phone": request.form.get("phone", ""),
         "address": request.form.get("address", "").strip(),
         "district": request.form.get("district", "").strip(),
-        "pincode": request.form.get("pincode", "").strip(),
+        "pincode": request.form.get("pincode", ""),
         "guardian_name": request.form.get("guardian_name", "").strip(),
-        "guardian_phone": request.form.get("guardian_phone", "").strip(),
+        "guardian_phone": request.form.get("guardian_phone", ""),
     }
 
     errors = []
@@ -199,7 +236,7 @@ def patient_register():
         errors.append("Select a valid gender.")
 
     if not PHONE_PATTERN.fullmatch(form_data["phone"]):
-        errors.append("Enter a phone number containing 7 to 15 digits.")
+        errors.append(INVALID_PHONE_MESSAGE)
 
     if not form_data["address"] or len(form_data["address"]) > 150:
         errors.append("Enter a complete address of no more than 150 characters.")
@@ -208,13 +245,14 @@ def patient_register():
         errors.append("Enter a district of no more than 100 characters.")
 
     if not PINCODE_PATTERN.fullmatch(form_data["pincode"]):
-        errors.append("Enter a valid 6-digit PIN code.")
+        errors.append(INVALID_PINCODE_MESSAGE)
 
     if not form_data["guardian_name"] or len(form_data["guardian_name"]) > 100:
         errors.append("Enter a guardian name of no more than 100 characters.")
 
     if not PHONE_PATTERN.fullmatch(form_data["guardian_phone"]):
-        errors.append("Enter a guardian phone number containing 7 to 15 digits.")
+        if INVALID_PHONE_MESSAGE not in errors:
+            errors.append(INVALID_PHONE_MESSAGE)
 
     if errors:
         for error in errors:
@@ -231,32 +269,44 @@ def patient_register():
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         connection.start_transaction()
-        cursor.execute(
-            "SELECT GET_LOCK(%s, %s) AS lock_acquired",
-            (PATIENT_ID_LOCK_NAME, 10),
-        )
-        lock_result = cursor.fetchone()
-        if lock_result is None or lock_result["lock_acquired"] != 1:
-            raise PatientIdGenerationError(
-                "A Patient ID is currently being assigned. Please try again."
-            )
-
+        patient_id_settings = _lock_patient_id_settings(cursor)
         cursor.execute(
             """
-            SELECT patient_id, phone
+            SELECT patient_id
             FROM patients
-            WHERE phone = %s
+            WHERE BINARY TRIM(full_name) = BINARY %s
+              AND date_of_birth = %s
+              AND BINARY COALESCE(NULLIF(TRIM(gender), ''), '') = BINARY %s
+              AND BINARY phone = BINARY %s
+              AND BINARY TRIM(address) = BINARY %s
+              AND BINARY TRIM(district) = BINARY %s
+              AND BINARY pincode = BINARY %s
+              AND BINARY TRIM(guardian_name) = BINARY %s
+              AND BINARY guardian_phone = BINARY %s
             LIMIT 1
             """,
-            (form_data["phone"],),
+            (
+                form_data["full_name"],
+                date_of_birth,
+                form_data["gender"],
+                form_data["phone"],
+                form_data["address"],
+                form_data["district"],
+                form_data["pincode"],
+                form_data["guardian_name"],
+                form_data["guardian_phone"],
+            ),
         )
-        existing_contact = cursor.fetchone()
-        if existing_contact is not None:
+        existing_patient = cursor.fetchone()
+        if existing_patient is not None:
             connection.rollback()
-            flash("This phone number is already registered.", "error")
+            flash(
+                existing_patient["patient_id"],
+                "registration_duplicate",
+            )
             return _render_registration(form_data, age)
 
-        patient_id = _next_patient_id(cursor)
+        patient_id = _next_patient_id(cursor, patient_id_settings)
 
         cursor.execute(
             """
@@ -292,13 +342,8 @@ def patient_register():
         )
 
         connection.commit()
-        flash(
-            "Your registration was successful! "
-            f"Your Patient ID is {patient_id}. "
-            "Please save your Patient ID for future login.",
-            "success",
-        )
-        return redirect(url_for("patient_login"))
+        flash(patient_id, "registration_success")
+        return redirect(url_for("patient_register"))
 
     except PatientIdGenerationError as error:
         if connection is not None:
@@ -313,8 +358,8 @@ def patient_register():
             "Patient registration was rejected by a database uniqueness constraint."
         )
         flash(
-            "The Patient ID or phone number is already in use. "
-            "Please verify your details and try again.",
+            "Registration could not be completed because a record conflicts with existing data. "
+            "Please verify your details or try again later.",
             "error",
         )
         return _render_registration(form_data, age, status_code=409)
@@ -327,7 +372,20 @@ def patient_register():
     except mysql.connector.Error:
         if connection is not None:
             connection.rollback()
-        app.logger.exception("Patient registration failed.")
+        if connection is None:
+            app.logger.exception("Patient registration database connection failed.")
+            flash(
+                "Registration is temporarily unavailable. Please try again later.",
+                "error",
+            )
+        else:
+            app.logger.exception("Patient registration failed.")
+            flash("Registration could not be completed. Please try again.", "error")
+        return _render_registration(form_data, age, status_code=503)
+    except Exception:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Unexpected patient registration failure.")
         flash("Registration could not be completed. Please try again.", "error")
         return _render_registration(form_data, age, status_code=503)
     finally:
@@ -553,7 +611,7 @@ def admin_dashboard():
         cursor = connection.cursor(dictionary=True)
         select_columns = """
             patient_id, full_name, '' AS email, phone, date_of_birth,
-            gender, address, district, pin_code, guardian_name, guardian_phone
+            gender, address, district, pincode, guardian_name, guardian_phone
         """
         if search_query:
             search_pattern = "%" + search_query + "%"
@@ -565,7 +623,7 @@ def admin_dashboard():
                    OR full_name LIKE %s
                    OR phone LIKE %s
                    OR district LIKE %s
-                   OR pin_code LIKE %s
+                   OR pincode LIKE %s
                    OR guardian_name LIKE %s
                    OR guardian_phone LIKE %s
                 ORDER BY full_name, patient_id
