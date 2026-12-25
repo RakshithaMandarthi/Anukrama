@@ -271,7 +271,7 @@ def patient_register():
             """
             INSERT INTO patients (
                 patient_id, user_id, full_name, date_of_birth,
-                gender, phone, address, district, pin_code,
+                gender, phone, address, district, pincode,
                 guardian_name, guardian_phone
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
