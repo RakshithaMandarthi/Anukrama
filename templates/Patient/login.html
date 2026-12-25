@@ -22,8 +22,8 @@
 
     <main class="auth-main">
         <section class="auth-card login-card">
-            <div class="auth-symbol" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="10"/></svg>
+            <div class="login-brand">
+                {% include "_branding.html" %}
             </div>
             <p class="auth-eyebrow">Patient portal</p>
             <h1>Patient Login</h1>
@@ -39,23 +39,22 @@
                 {% endif %}
             {% endwith %}
 
-            <form method="post" action="{{ url_for('patient_login') }}" class="auth-form">
+            <form method="post" action="{{ url_for('patient_login') }}" class="auth-form" autocomplete="off">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <div class="field">
                     <label for="identifier">Patient ID</label>
                     <input id="identifier" name="identifier" type="text" maxlength="32"
-                           placeholder="Enter your Patient ID" autocomplete="username" required>
+                           placeholder="Enter your Patient ID" autocomplete="off" required>
                 </div>
                 <div class="field">
-                    <label for="password">Phone Number</label>
+                    <label for="password">Password</label>
                     <div class="password-wrap">
                         <input id="password" name="password" type="password" inputmode="numeric"
-                               placeholder="Enter your registered phone number"
-                               autocomplete="current-password" required>
+                               placeholder="Enter your password" autocomplete="off" required>
                         <button class="password-toggle" type="button" data-password-toggle
-                                aria-label="Show phone number" aria-pressed="false">Show</button>
+                                aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
-                    <small class="field-help">Use the phone number you provided during registration.</small>
+                    <small class="field-help">Use the phone number you provided during registration as your password.</small>
                 </div>
                 <button class="auth-button" type="submit">Login <span aria-hidden="true">→</span></button>
             </form>

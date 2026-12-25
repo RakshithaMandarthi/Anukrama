@@ -16,7 +16,7 @@ from db import get_db_connection
 
 
 REQUIRED_TABLES = ("patients", "users", "patient_id_settings")
-PATIENT_ID_PATTERN = r"^ANU-P[0-9]{4}$"
+PATIENT_ID_PATTERN = r"^P[0-9]+$"
 
 
 def _table_metadata(cursor):
@@ -287,7 +287,7 @@ def migrate():
         settings = cursor.fetchone()
         cursor.execute(
             """
-            SELECT MAX(CAST(SUBSTRING(patient_id, 6) AS UNSIGNED)) AS max_number
+            SELECT MAX(CAST(SUBSTRING(patient_id, 2) AS UNSIGNED)) AS max_number
             FROM patients
             WHERE patient_id REGEXP %s
             """,
@@ -295,14 +295,20 @@ def migrate():
         )
         maximum_assigned = cursor.fetchone()["max_number"] or 0
 
-        if settings is not None and (
-            settings["id_prefix"] == "ANU-P"
-            and settings["number_of_digits"] == 4
-            and settings["next_number"] is not None
-        ):
-            next_number = max(int(settings["next_number"]), maximum_assigned + 1, 1)
-        else:
-            next_number = maximum_assigned + 1
+        configured_next_number = (
+            int(settings["next_number"])
+            if settings is not None and settings["next_number"] is not None
+            else 1
+        )
+        configured_starting_number = (
+            int(settings["starting_number"]) if settings is not None else 1
+        )
+        next_number = max(
+            configured_starting_number,
+            configured_next_number,
+            maximum_assigned + 1,
+            1,
+        )
 
         if settings is None:
             cursor.execute(
@@ -313,7 +319,7 @@ def migrate():
                 )
                 VALUES (%s, %s, %s, %s, %s)
                 """,
-                (1, "ANU-P", 1, next_number, 4),
+                (1, "P", 1, next_number, 3),
             )
         else:
             cursor.execute(
@@ -323,7 +329,7 @@ def migrate():
                     number_of_digits = %s
                 WHERE setting_id = %s
                 """,
-                ("ANU-P", 1, next_number, 4, 1),
+                ("P", configured_starting_number, next_number, 3, 1),
             )
             if cursor.rowcount != 1:
                 raise RuntimeError("The patient ID counter could not be updated.")
@@ -331,7 +337,7 @@ def migrate():
         connection.commit()
         print(
             "Patient identity migration complete. "
-            "New IDs will use ANU-P followed by four digits."
+            "New IDs will use P followed by three digits."
         )
     except Exception:
         connection.rollback()

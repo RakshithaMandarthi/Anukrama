@@ -40,6 +40,8 @@ PHONE_PATTERN = re.compile(r"^[6-9][0-9]{9}$")
 PINCODE_PATTERN = re.compile(r"^[1-9][0-9]{5}$")
 INVALID_PHONE_MESSAGE = "Please enter a valid 10-digit Indian mobile number."
 INVALID_PINCODE_MESSAGE = "Please enter a valid 6-digit Indian PIN code."
+PATIENT_ID_PREFIX = "P"
+PATIENT_ID_DIGITS = 3
 PATIENT_ROLES = {
     1: "patient",
     2: "doctor",
@@ -143,28 +145,54 @@ def _lock_patient_id_settings(cursor):
 
 def _next_patient_id(cursor, settings):
     try:
-        prefix = settings["id_prefix"]
         starting_number = int(settings["starting_number"])
-        next_number = max(int(settings["next_number"]), starting_number)
-        number_of_digits = int(settings["number_of_digits"])
+        configured_next_number = int(settings["next_number"])
+        configured_number_of_digits = int(settings["number_of_digits"])
     except (KeyError, TypeError, ValueError) as error:
         raise PatientIdGenerationError(
             "The patient ID settings are invalid."
         ) from error
 
-    if not prefix or number_of_digits < 1:
+    cursor.execute(
+        """
+        SELECT MAX(CAST(SUBSTRING(patient_id, 2) AS UNSIGNED)) AS max_number
+        FROM patients
+        WHERE patient_id REGEXP %s
+        """,
+        (r"^P[0-9]+$",),
+    )
+    maximum_assigned = cursor.fetchone()["max_number"] or 0
+    next_number = max(
+        starting_number,
+        configured_next_number,
+        int(maximum_assigned) + 1,
+    )
+    if next_number < 1 or next_number > 999:
         raise PatientIdGenerationError(
-            "The patient ID settings are invalid."
+            "The next patient ID is outside the supported three-digit range."
         )
 
-    patient_id = f"{prefix}{next_number:0{number_of_digits}d}"
+    if (
+        settings["id_prefix"] != PATIENT_ID_PREFIX
+        or configured_number_of_digits != PATIENT_ID_DIGITS
+    ):
+        app.logger.warning(
+            "Correcting patient ID settings to the required P plus three-digit format."
+        )
+
+    patient_id = f"{PATIENT_ID_PREFIX}{next_number:0{PATIENT_ID_DIGITS}d}"
     cursor.execute(
         """
         UPDATE patient_id_settings
-        SET next_number = %s
+        SET id_prefix = %s, next_number = %s, number_of_digits = %s
         WHERE setting_id = %s
         """,
-        (next_number + 1, settings["setting_id"]),
+        (
+            PATIENT_ID_PREFIX,
+            next_number + 1,
+            PATIENT_ID_DIGITS,
+            settings["setting_id"],
+        ),
     )
     if cursor.rowcount != 1:
         raise PatientIdGenerationError(
