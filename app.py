@@ -445,7 +445,8 @@ def patient_login():
             cursor.execute(
                 """
                 SELECT p.patient_id, p.full_name, p.phone, p.date_of_birth,
-                       p.gender, u.user_id, u.role_name, u.password_hash
+                       p.gender, p.guardian_name, p.guardian_phone,
+                       u.user_id, u.role_name, u.password_hash
                 FROM patients AS p
                 JOIN users AS u ON u.user_id = p.user_id
                 WHERE p.patient_id = %s
@@ -469,6 +470,8 @@ def patient_login():
                     else ""
                 )
                 session["patient_gender"] = user["gender"]
+                session["patient_guardian_name"] = user["guardian_name"]
+                session["patient_guardian_phone"] = user["guardian_phone"]
                 session["role"] = "Patient"
                 return redirect(url_for("patient_dashboard"))
 
@@ -494,15 +497,47 @@ def patient_login():
 @app.route("/patient/dashboard")
 @_role_required("Patient")
 def patient_dashboard():
-    return render_template(
-        "Patient/dashboard.html",
-        profile_id=session.get("profile_id"),
-        patient_name=session.get("patient_name"),
-        patient_phone=session.get("patient_phone"),
-        patient_email=session.get("patient_email"),
-        patient_date_of_birth=session.get("patient_date_of_birth"),
-        patient_gender=session.get("patient_gender"),
-    )
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT guardian_name, guardian_phone
+            FROM patients
+            WHERE patient_id = %s AND user_id = %s
+            LIMIT 1
+            """,
+            (session.get("profile_id"), session.get("user_id")),
+        )
+        patient_profile = cursor.fetchone()
+        if patient_profile is None:
+            app.logger.warning("Patient profile was not found for the authenticated account.")
+            return "Patient profile information could not be found.", 404
+
+        return render_template(
+            "Patient/dashboard.html",
+            profile_id=session.get("profile_id"),
+            patient_name=session.get("patient_name"),
+            patient_phone=session.get("patient_phone"),
+            patient_email=session.get("patient_email"),
+            patient_date_of_birth=session.get("patient_date_of_birth"),
+            patient_gender=session.get("patient_gender"),
+            patient_guardian_name=patient_profile["guardian_name"],
+            patient_guardian_phone=patient_profile["guardian_phone"],
+        )
+    except RuntimeError as error:
+        app.logger.warning("Patient dashboard database is not configured: %s", error)
+        return "Patient profile information is temporarily unavailable.", 503
+    except mysql.connector.Error:
+        app.logger.exception("Patient dashboard profile query failed.")
+        return "Patient profile information is temporarily unavailable.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
 
 
 @app.route("/doctor/login", methods=["GET", "POST"])

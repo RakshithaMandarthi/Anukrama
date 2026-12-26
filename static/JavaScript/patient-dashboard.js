@@ -27,9 +27,8 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     const timeSlots = ["09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM"];
     const initialProfile = {
-        name: body.dataset.patientName || "Ravi",
+        name: body.dataset.patientName || "",
         phone: body.dataset.patientPhone || "",
-        email: body.dataset.patientEmail || "",
         age: ageFromDate(body.dataset.patientDob),
         gender: body.dataset.patientGender || ""
     };
@@ -167,22 +166,35 @@ document.addEventListener("DOMContentLoaded", function () {
         const detailContainer = document.querySelector("[data-profile-details]");
         if (!detailContainer) return;
         const detailRows = [
-            ["Patient name", profile.name],
-            ["Token ID", patientId],
-            ["Phone number", profile.phone || "Not provided"],
-            ["Email address", profile.email || "Not provided"],
-            ["Age", profile.age ? profile.age + " years" : "Not provided"],
-            ["Gender", profile.gender || "Not provided"]
+            { field: "full-name", label: "Full Name", value: profile.name || "Not provided", icon: "icon-user" },
+            { field: "date-of-birth", label: "Date of Birth", value: body.dataset.patientDob ? formatDate(body.dataset.patientDob) : "Not provided", icon: "icon-calendar" },
+            { field: "age", label: "Age", value: profile.age ? profile.age + " years" : "Not provided", icon: "icon-clock" },
+            { field: "phone", label: "Phone Number", value: profile.phone || "Not provided", icon: "icon-phone" },
+            { field: "patient-id", label: "Patient ID", value: patientId || "Not provided", icon: "icon-ticket" },
+            { field: "gender", label: "Gender", value: profile.gender || "Not provided", icon: "icon-users" },
+            { field: "guardian-name", label: "Guardian Name", value: body.dataset.patientGuardianName || "Not provided", icon: "icon-users" },
+            { field: "guardian-phone", label: "Guardian Phone Number", value: body.dataset.patientGuardianPhone || "Not provided", icon: "icon-phone" }
         ];
         detailContainer.replaceChildren();
         detailRows.forEach(function (row) {
             const item = document.createElement("div");
-            item.className = "detail-item";
+            item.className = "profile-detail" + (row.field === "patient-id" ? " profile-detail-patient-id" : "");
+            const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            icon.setAttribute("class", "icon profile-detail-icon");
+            icon.setAttribute("aria-hidden", "true");
+            const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+            use.setAttribute("href", "#" + row.icon);
+            icon.appendChild(use);
+            const copy = document.createElement("div");
+            copy.className = "profile-detail-copy";
             const label = document.createElement("span");
-            label.textContent = row[0];
+            label.className = "profile-detail-label";
+            label.textContent = row.label;
             const value = document.createElement("strong");
-            value.textContent = row[1];
-            item.append(label, value);
+            value.className = "profile-detail-value";
+            value.textContent = row.value;
+            copy.append(label, value);
+            item.append(icon, copy);
             detailContainer.appendChild(item);
         });
     }
@@ -558,7 +570,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const form = document.querySelector("[data-profile-form]");
         form.elements.name.value = profile.name;
         form.elements.phone.value = profile.phone;
-        form.elements.email.value = profile.email;
         form.elements.age.value = profile.age;
         form.elements.gender.value = profile.gender;
         if (typeof dialog.showModal === "function") dialog.showModal();
@@ -573,7 +584,6 @@ document.addEventListener("DOMContentLoaded", function () {
         profile = {
             name: form.elements.name.value.trim(),
             phone: form.elements.phone.value.trim(),
-            email: form.elements.email.value.trim(),
             age: form.elements.age.value,
             gender: form.elements.gender.value
         };
