@@ -8,7 +8,8 @@ CREATE PROCEDURE anukrama_upgrade_patient_id_fields()
 BEGIN
     DECLARE v_table_count INT DEFAULT 0;
     DECLARE v_required_columns INT DEFAULT 0;
-    DECLARE v_pin_code_exists INT DEFAULT 0;
+    DECLARE v_pincode_exists INT DEFAULT 0;
+    DECLARE v_legacy_pin_code_exists INT DEFAULT 0;
     DECLARE v_guardian_name_exists INT DEFAULT 0;
     DECLARE v_guardian_phone_exists INT DEFAULT 0;
     DECLARE v_unique_index_count INT DEFAULT 0;
@@ -62,14 +63,24 @@ BEGIN
             SET MESSAGE_TEXT = 'The existing patients and users tables must use InnoDB for atomic registration.';
     END IF;
 
-    SELECT COUNT(*) INTO v_pin_code_exists
+    SELECT COUNT(*) INTO v_pincode_exists
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'patients'
+      AND COLUMN_NAME = 'pincode';
+    SELECT COUNT(*) INTO v_legacy_pin_code_exists
     FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'patients'
       AND COLUMN_NAME = 'pin_code';
-    IF v_pin_code_exists = 0 THEN
-        ALTER TABLE patients
-            ADD COLUMN pin_code VARCHAR(6) NULL AFTER district;
+    IF v_pincode_exists = 0 THEN
+        IF v_legacy_pin_code_exists > 0 THEN
+            ALTER TABLE patients
+                CHANGE COLUMN pin_code pincode VARCHAR(6) NULL;
+        ELSE
+            ALTER TABLE patients
+                ADD COLUMN pincode VARCHAR(6) NULL AFTER district;
+        END IF;
     END IF;
 
     SELECT COUNT(*) INTO v_guardian_name_exists
@@ -79,7 +90,7 @@ BEGIN
       AND COLUMN_NAME = 'guardian_name';
     IF v_guardian_name_exists = 0 THEN
         ALTER TABLE patients
-            ADD COLUMN guardian_name VARCHAR(100) NULL AFTER pin_code;
+            ADD COLUMN guardian_name VARCHAR(100) NULL AFTER pincode;
     END IF;
 
     SELECT COUNT(*) INTO v_guardian_phone_exists

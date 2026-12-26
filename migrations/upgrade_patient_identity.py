@@ -277,7 +277,8 @@ def migrate():
         connection.start_transaction()
         cursor.execute(
             """
-            SELECT setting_id, id_prefix, next_number, number_of_digits
+            SELECT setting_id, id_prefix, starting_number, next_number,
+                   number_of_digits
             FROM patient_id_settings
             WHERE setting_id = %s
             FOR UPDATE

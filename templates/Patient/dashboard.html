@@ -18,6 +18,7 @@
       data-patient-dob="{{ patient_date_of_birth or '' }}"
       data-patient-gender="{{ patient_gender or '' }}">
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10z"/></symbol>
         <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
         <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
         <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4h16v-4a2 2 0 0 1 0-4V5H4z"/><path d="M13 5v2m0 4v2m0 4v2"/></symbol>
@@ -30,6 +31,14 @@
         <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
         <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.8 2.6z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H17"/></symbol>
         <symbol id="icon-heartbeat" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+        <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+        <symbol id="icon-flash" viewBox="0 0 24 24"><path d="m13 2-3 8h7l-6 12 1-9H5l8-11z"/></symbol>
+        <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/></symbol>
+        <symbol id="icon-stethoscope" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M4 3h4m4 0h4m-6 9v2a5 5 0 0 0 10 0v-1"/><circle cx="18" cy="11" r="2"/></symbol>
+        <symbol id="icon-syringe" viewBox="0 0 24 24"><path d="m14 5 5 5m-8-2 5 5m-9 8 9-9m-4-8 8 8m-5-11 8 8M3 21l3-1 2 2-1 3"/></symbol>
+        <symbol id="icon-pills" viewBox="0 0 24 24"><path d="M10 4a5 5 0 0 1 7 7l-6 6a5 5 0 0 1-7-7l6-6z"/><path d="m7 7 7 7"/><circle cx="19" cy="18" r="3"/></symbol>
+        <symbol id="icon-bed" viewBox="0 0 24 24"><path d="M3 5v15m0-5h18v5m0-7v7M3 15V9h6a4 4 0 0 1 4 4v2"/><circle cx="7" cy="11" r="2"/></symbol>
+        <symbol id="icon-emergency" viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.8 2.6z"/><path d="M7.5 12h3l1.5-3 2 6 1.5-3h2"/></symbol>
         <symbol id="icon-bone" viewBox="0 0 24 24"><path d="M8 8 16 16"/><path d="M6.5 9.5a2.5 2.5 0 1 1 3-3l5 5a2.5 2.5 0 1 1 3 3 2.5 2.5 0 1 1-3 3l-5-5a2.5 2.5 0 1 1-3-3z"/></symbol>
         <symbol id="icon-child" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6m-7-15v4m-2-2h4"/></symbol>
         <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
@@ -57,46 +66,59 @@
         <aside class="sidebar" aria-label="Patient navigation">
             <p class="sidebar-label">PATIENT MENU</p>
             <nav class="side-nav">
-                <button class="nav-item is-active" type="button" data-nav="overview"><svg class="icon"><use href="#icon-grid"></use></svg><span>Overview</span></button>
-                <button class="nav-item" type="button" data-nav="book"><svg class="icon"><use href="#icon-plus"></use></svg><span>Book Token</span></button>
-                <button class="nav-item" type="button" data-nav="token"><svg class="icon"><use href="#icon-ticket"></use></svg><span>My Token</span></button>
+                <button class="nav-item is-active" type="button" data-nav="overview"><svg class="icon"><use href="#icon-home"></use></svg><span>Overview</span></button>
+                <button class="nav-item" type="button" data-nav="book"><svg class="icon"><use href="#icon-calendar"></use></svg><span>Book Token</span></button>
+                <button class="nav-item" type="button" data-nav="token"><svg class="icon"><use href="#icon-ticket"></use></svg><span>My Tokens</span></button>
                 <button class="nav-item" type="button" data-nav="queue"><svg class="icon"><use href="#icon-queue"></use></svg><span>Live Queue</span></button>
                 <button class="nav-item" type="button" data-nav="profile"><svg class="icon"><use href="#icon-user"></use></svg><span>My Profile</span></button>
+                <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout"
+                      onsubmit="return window.confirm('Are you sure you want to log out?')">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button class="nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
+                </form>
             </nav>
             <div class="sidebar-help"><span class="help-symbol" aria-hidden="true">?</span><strong>Need help?</strong><p>Our care team is here for you.</p><span class="help-contact">Ask at reception for assistance.</span></div>
-            <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <button class="nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
-            </form>
         </aside>
         <main class="main-content">
             <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
             <section class="page-section is-visible" data-page="overview">
                 <div class="page-heading">
-                    <div><p class="eyebrow">PATIENT OVERVIEW</p><h1>Your care at a glance</h1><p class="page-subtitle">Stay on top of your appointments and clinic queue.</p></div>
+                    <div><p class="eyebrow">PATIENT OVERVIEW</p><h1>Order in every queue, care in every visit</h1><p class="page-subtitle">Stay on top of your appointments and clinic queue.</p></div>
                     <span class="today-pill"><svg class="icon"><use href="#icon-calendar"></use></svg><span data-today></span></span>
                 </div>
                 <div class="summary-grid">
-                    <article class="summary-card"><div class="summary-top"><span>My Appointments</span><span class="summary-icon blue"><svg class="icon"><use href="#icon-calendar"></use></svg></span></div><strong data-stat-appointments>0</strong><small>Active appointments</small></article>
-                    <article class="summary-card"><div class="summary-top"><span>Patients Waiting</span><span class="summary-icon amber"><svg class="icon"><use href="#icon-users"></use></svg></span></div><strong data-stat-waiting>3</strong><small>Across all departments</small></article>
-                    <article class="summary-card"><div class="summary-top"><span>Now Serving</span><span class="summary-icon green"><svg class="icon"><use href="#icon-clock"></use></svg></span></div><strong data-stat-serving>#24</strong><small data-serving-caption>General Consultation</small></article>
+                    <article class="summary-card">
+                        <span class="summary-icon blue"><svg class="icon"><use href="#icon-calendar"></use></svg></span>
+                        <div class="summary-details"><span class="summary-label">My Appointments</span><strong data-stat-appointments>0</strong><small>Active appointments</small></div>
+                        <span class="summary-arrow" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"></use></svg></span>
+                    </article>
+                    <article class="summary-card">
+                        <span class="summary-icon violet"><svg class="icon"><use href="#icon-users"></use></svg></span>
+                        <div class="summary-details"><span class="summary-label">Patients Waiting</span><strong data-stat-waiting>3</strong><small>Across all departments</small></div>
+                        <span class="summary-arrow" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"></use></svg></span>
+                    </article>
+                    <article class="summary-card">
+                        <span class="summary-icon green"><svg class="icon"><use href="#icon-ticket"></use></svg></span>
+                        <div class="summary-details"><span class="summary-label">Your Token</span><strong data-stat-serving>#24</strong><small>Current position</small></div>
+                        <span class="summary-arrow" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"></use></svg></span>
+                    </article>
                 </div>
                 <section class="content-block">
-                    <div class="section-heading"><div><h2>Quick actions</h2><p>Your next step is just a click away.</p></div></div>
+                    <div class="section-heading"><div><h2><svg class="icon section-heading-icon"><use href="#icon-flash"></use></svg>Quick actions</h2><p>Your most used services, just a click away.</p></div></div>
                     <div class="quick-actions">
-                        <button class="action-card action-primary" type="button" data-nav="book"><span class="action-icon"><svg class="icon"><use href="#icon-plus"></use></svg></span><span><strong>Book New Token</strong><small>Choose a department and time</small></span><span class="action-arrow">→</span></button>
-                        <button class="action-card" type="button" data-nav="token"><span class="action-icon"><svg class="icon"><use href="#icon-ticket"></use></svg></span><span><strong>My Token</strong><small>View your appointment details</small></span><span class="action-arrow">→</span></button>
-                        <button class="action-card" type="button" data-nav="queue"><span class="action-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><span><strong>Live Queue</strong><small>Check current waiting times</small></span><span class="action-arrow">→</span></button>
+                        <button class="action-card action-primary" type="button" data-nav="book"><span class="action-icon"><svg class="icon"><use href="#icon-ticket"></use></svg></span><span><strong>Book New Token</strong><small>Get in the queue easily</small></span><span class="action-arrow">→</span></button>
+                        <button class="action-card" type="button" data-nav="token"><span class="action-icon"><svg class="icon"><use href="#icon-user"></use></svg></span><span><strong>My Tokens</strong><small>View your appointments</small></span><span class="action-arrow">→</span></button>
+                        <button class="action-card" type="button" data-nav="queue"><span class="action-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><span><strong>Live Queue</strong><small>Check real-time queue</small></span><span class="action-arrow">→</span></button>
                     </div>
                 </section>
                 <section class="content-block services-block">
-                    <div class="section-heading"><div><h2>Available services</h2><p>Find the right care for you.</p></div><button class="text-button" type="button" data-nav="book">View all services <span>→</span></button></div>
+                    <div class="section-heading"><div><h2><svg class="icon section-heading-icon"><use href="#icon-star"></use></svg>Available Services</h2><p>Explore our hospital services</p></div><button class="text-button" type="button" data-nav="book">View all services <span>→</span></button></div>
                     <div class="services-grid">
-                        <article class="service-card"><span class="service-icon"><svg class="icon"><use href="#icon-heart"></use></svg></span><h3>General Consultation</h3><p>Everyday health concerns and check-ups.</p><button type="button" class="service-book" data-book-service="General Consultation">Book now <span>→</span></button></article>
-                        <article class="service-card"><span class="service-icon violet"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><h3>Cardiology</h3><p>Heart health and cardiovascular care.</p><button type="button" class="service-book" data-book-service="Cardiology">Book now <span>→</span></button></article>
-                        <article class="service-card"><span class="service-icon orange"><svg class="icon"><use href="#icon-sun"></use></svg></span><h3>Dermatology</h3><p>Expert care for skin, hair and nails.</p><button type="button" class="service-book" data-book-service="Dermatology">Book now <span>→</span></button></article>
-                        <article class="service-card"><span class="service-icon pink"><svg class="icon"><use href="#icon-child"></use></svg></span><h3>Pediatrics</h3><p>Specialist care for children and families.</p><button type="button" class="service-book" data-book-service="Pediatrics">Book now <span>→</span></button></article>
-                        <article class="service-card"><span class="service-icon green"><svg class="icon"><use href="#icon-bone"></use></svg></span><h3>Orthopedics</h3><p>Bone, joint and mobility support.</p><button type="button" class="service-book" data-book-service="Orthopedics">Book now <span>→</span></button></article>
+                        <button class="service-card" type="button" data-nav="book"><span class="service-icon"><svg class="icon"><use href="#icon-stethoscope"></use></svg></span><span>Consultation</span></button>
+                        <button class="service-card violet" type="button" data-nav="book"><span class="service-icon"><svg class="icon"><use href="#icon-syringe"></use></svg></span><span>Diagnostics</span></button>
+                        <button class="service-card teal" type="button" data-nav="book"><span class="service-icon"><svg class="icon"><use href="#icon-pills"></use></svg></span><span>Pharmacy</span></button>
+                        <button class="service-card orange" type="button" data-nav="book"><span class="service-icon"><svg class="icon"><use href="#icon-bed"></use></svg></span><span>Inpatient Care</span></button>
+                        <button class="service-card" type="button" data-nav="book"><span class="service-icon emergency"><svg class="icon"><use href="#icon-emergency"></use></svg></span><span>Emergency Care</span></button>
                     </div>
                 </section>
             </section>

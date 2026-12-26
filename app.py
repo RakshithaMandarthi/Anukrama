@@ -719,8 +719,11 @@ def logout():
         flash("This form expired. Please try again.", "error")
         return redirect(url_for("home"))
 
+    patient_logout = session.get("role") == "Patient"
     session.clear()
     flash("You have been signed out.", "success")
+    if patient_logout:
+        return redirect(url_for("patient_login"))
     return redirect(url_for("home"))
 
 
