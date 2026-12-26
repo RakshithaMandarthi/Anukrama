@@ -148,15 +148,17 @@
                 <div class="token-content" data-token-content></div>
             </section>
             <section class="page-section" data-page="queue">
-                <div class="page-heading"><div><p class="eyebrow">REAL-TIME UPDATES</p><h1>Live queue</h1><p class="page-subtitle">A clear view of where things stand right now.</p></div><span class="live-indicator"><span></span> Live updates</span></div>
+                <div class="page-heading"><div><p class="eyebrow">LIVE QUEUE</p><h1>Live Queue</h1><p class="page-subtitle">A clear view of where things stand right now.</p></div><span class="live-indicator"><span></span> Live updates</span></div>
                 <div class="queue-stats">
-                    <article class="queue-stat"><span>Currently serving</span><strong data-queue-serving>—</strong><small data-queue-department>—</small></article>
-                    <article class="queue-stat"><span>Patients waiting</span><strong data-queue-waiting>0</strong><small>In the queue</small></article>
-                    <article class="queue-stat"><span>Estimated wait</span><strong data-queue-wait-time>0 min</strong><small>Approximate time</small></article>
+                    <article class="queue-stat"><span class="queue-stat-icon" aria-hidden="true"><svg class="icon"><use href="#icon-ticket"></use></svg></span><span>Currently serving</span><strong data-queue-serving>—</strong><small data-queue-department>—</small></article>
+                    <article class="queue-stat"><span class="queue-stat-icon" aria-hidden="true"><svg class="icon"><use href="#icon-users"></use></svg></span><span>Patients waiting</span><strong data-queue-waiting>0</strong><small>In the queue</small></article>
+                    <article class="queue-stat"><span class="queue-stat-icon" aria-hidden="true"><svg class="icon"><use href="#icon-clock"></use></svg></span><span>Estimated waiting time</span><strong data-queue-wait-time>—</strong><small data-queue-wait-note>Approximate estimate; actual waiting time may vary.</small></article>
                 </div>
-                <section class="panel queue-panel"><div class="panel-heading queue-heading"><div><h2>Current queue</h2><p>Queue statuses refresh when appointments change.</p></div><span class="queue-count" data-queue-count>0 patients</span></div>
-                    <div class="table-scroll"><table><thead><tr><th>Token number</th><th>Patient name</th><th>Department</th><th>Status</th></tr></thead><tbody data-queue-rows></tbody></table></div>
-                    <div class="empty-state table-empty" data-queue-empty hidden><span class="empty-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><strong>No patients in the queue</strong><p>New appointments will appear here.</p></div>
+                <section class="panel queue-panel"><div class="panel-heading queue-heading"><div><h2>Current queue</h2><p>Queue information refreshes automatically.</p></div><span class="queue-count" data-queue-count>Loading…</span></div>
+                    <div class="table-scroll" data-queue-table hidden><table><thead><tr><th>Token number</th><th>Patient name</th><th>Department</th><th>Status</th></tr></thead><tbody data-queue-rows></tbody></table></div>
+                    <div class="empty-state table-empty" data-queue-empty hidden><span class="empty-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><strong>No patients in the queue</strong><p>New patient bookings will appear here.</p></div>
+                    <div class="empty-state table-empty" data-queue-loading><span class="empty-icon"><svg class="icon"><use href="#icon-clock"></use></svg></span><strong>Loading live queue</strong><p>Retrieving current queue records.</p></div>
+                    <div class="empty-state table-empty" data-queue-error hidden role="alert"><span class="empty-icon"><svg class="icon"><use href="#icon-queue"></use></svg></span><strong>Queue information is unavailable</strong><p>Please try again shortly.</p></div>
                 </section>
             </section>
             <section class="page-section" data-page="profile">

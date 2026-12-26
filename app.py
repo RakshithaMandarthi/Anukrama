@@ -540,6 +540,168 @@ def patient_dashboard():
             connection.close()
 
 
+@app.route("/patient/api/live-queue")
+def patient_live_queue():
+    if session.get("role") != "Patient":
+        return jsonify(status="error", message="Authentication is required."), 401
+
+    patient_id = session.get("profile_id")
+    user_id = session.get("user_id")
+    if not patient_id or user_id is None:
+        return jsonify(status="error", message="Patient account information is unavailable."), 401
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT patient_id
+            FROM patients
+            WHERE patient_id = %s AND user_id = %s
+            LIMIT 1
+            """,
+            (patient_id, user_id),
+        )
+        if cursor.fetchone() is None:
+            app.logger.warning("Live queue requested for an invalid patient session.")
+            return jsonify(status="error", message="Patient account information is unavailable."), 404
+
+        cursor.execute(
+            """
+            SELECT token_prefix
+            FROM queue_settings
+            WHERE setting_id = %s
+            LIMIT 1
+            """,
+            (1,),
+        )
+        queue_settings = cursor.fetchone()
+        if queue_settings is None:
+            app.logger.error("Live queue settings are not configured.")
+            return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
+
+        token_prefix = queue_settings["token_prefix"]
+        if not isinstance(token_prefix, str) or not token_prefix.strip():
+            app.logger.error("Live queue token prefix is not configured.")
+            return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
+        token_prefix = token_prefix.strip()
+
+        cursor.execute(
+            """
+            SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
+                   d.department_name,
+                   CASE WHEN t.patient_id = %s THEN p.full_name ELSE NULL END
+                       AS patient_name
+            FROM tokens AS t
+            INNER JOIN patients AS p ON p.patient_id = t.patient_id
+            INNER JOIN departments AS d ON d.department_id = t.department_id
+            WHERE t.created_at >= CURDATE()
+              AND t.created_at < CURDATE() + INTERVAL 1 DAY
+              AND t.status <> 'cancelled'
+            ORDER BY t.token_id
+            """,
+            (patient_id,),
+        )
+        token_rows = cursor.fetchall()
+
+        def display_token(token_id):
+            return token_prefix + str(token_id).zfill(3)
+
+        status_labels = {
+            "waiting": "Waiting",
+            "called": "Called",
+            "in_consultation": "Serving",
+            "completed": "Completed",
+            "skipped": "Skipped",
+        }
+        records = []
+        for row in token_rows:
+            status = row["status"]
+            if status not in status_labels:
+                app.logger.error("A token has an unsupported status in the live queue.")
+                return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
+            records.append(
+                {
+                    "token": display_token(row["token_id"]),
+                    "patient_name": row["patient_name"],
+                    "department": row["department_name"],
+                    "status": status_labels[status],
+                    "status_key": status,
+                    "patient_id": row["patient_id"],
+                    "doctor_id": row["doctor_id"],
+                    "token_id": row["token_id"],
+                }
+            )
+
+        active_statuses = {"waiting", "called", "in_consultation"}
+        serving_records = [
+            record for record in records if record["status_key"] == "in_consultation"
+        ]
+        waiting_count = sum(
+            record["status_key"] == "waiting" for record in records
+        )
+        own_active_records = [
+            record
+            for record in records
+            if record["patient_id"] == patient_id
+            and record["status_key"] in active_statuses
+        ]
+        own_active_record = own_active_records[0] if own_active_records else None
+        patients_ahead = None
+        estimated_wait_minutes = None
+        if own_active_record is not None and own_active_record["doctor_id"] is not None:
+            if own_active_record["status_key"] == "in_consultation":
+                patients_ahead = 0
+            else:
+                patients_ahead = sum(
+                    record["doctor_id"] == own_active_record["doctor_id"]
+                    and record["token_id"] < own_active_record["token_id"]
+                    and record["status_key"] in active_statuses
+                    for record in records
+                )
+            estimated_wait_minutes = patients_ahead * 15
+
+        response_records = [
+            {
+                "token": record["token"],
+                "patient_name": record["patient_name"],
+                "department": record["department"],
+                "status": record["status"],
+                "status_key": record["status_key"],
+            }
+            for record in records
+        ]
+        return jsonify(
+            status="ok",
+            records=response_records,
+            summary={
+                "currently_serving": [
+                    record["token"] for record in serving_records
+                ],
+                "serving_departments": sorted(
+                    {record["department"] for record in serving_records}
+                ),
+                "waiting_count": waiting_count,
+                "patients_ahead": patients_ahead,
+                "estimated_wait_minutes": estimated_wait_minutes,
+                "record_count": len(response_records),
+            },
+        )
+    except RuntimeError:
+        app.logger.exception("Live queue database connection is not configured.")
+        return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
+    except mysql.connector.Error:
+        app.logger.exception("Live queue database query failed.")
+        return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
 @app.route("/doctor/login", methods=["GET", "POST"])
 def doctor_login():
     if request.method == "POST":

@@ -34,6 +34,10 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     let profile = initialProfile;
     let queue = [];
+    let liveQueueRecords = [];
+    let liveQueueSummary = null;
+    let liveQueueState = "loading";
+    let liveQueueRefreshInFlight = false;
     let storageReady = true;
     let toastTimeout;
 
@@ -220,46 +224,143 @@ document.addEventListener("DOMContentLoaded", function () {
         return "status-waiting";
     }
 
+    function liveQueueStatusClass(status) {
+        if (status === "in_consultation") return "status-serving";
+        if (status === "waiting") return "status-waiting";
+        if (status === "completed") return "status-completed";
+        if (status === "called") return "queue-status-called";
+        return "queue-status-skipped";
+    }
+
     function renderQueue() {
-        const ordered = queue.filter(function (item) {
-            return item.status !== "Cancelled";
-        }).slice().sort(function (first, second) {
-            const rank = { Serving: 0, Waiting: 1, Completed: 2 };
-            const firstRank = Object.prototype.hasOwnProperty.call(rank, first.status) ? rank[first.status] : 3;
-            const secondRank = Object.prototype.hasOwnProperty.call(rank, second.status) ? rank[second.status] : 3;
-            return firstRank - secondRank ||
-                first.token.localeCompare(second.token);
-        });
         const rows = document.querySelector("[data-queue-rows]");
         const empty = document.querySelector("[data-queue-empty]");
-        const active = activeQueue();
-        const serving = active.find(function (item) { return item.status === "Serving"; });
-        const waiting = active.filter(function (item) { return item.status === "Waiting"; }).length;
-        setText("[data-queue-serving]", serving ? serving.token : "—");
-        setText("[data-queue-department]", serving ? serving.service : "No active service");
-        setText("[data-queue-waiting]", String(waiting));
-        setText("[data-queue-wait-time]", (waiting * 15) + " min");
-        setText("[data-queue-count]", ordered.length + (ordered.length === 1 ? " patient" : " patients"));
+        const table = document.querySelector("[data-queue-table]");
+        const loading = document.querySelector("[data-queue-loading]");
+        const error = document.querySelector("[data-queue-error]");
+        if (rows) rows.replaceChildren();
+
+        if (liveQueueState === "loading") {
+            setText("[data-queue-serving]", "—");
+            setText("[data-queue-department]", "Loading queue");
+            setText("[data-queue-waiting]", "—");
+            setText("[data-queue-wait-time]", "—");
+            setText("[data-queue-count]", "Loading…");
+            table.hidden = true;
+            empty.hidden = true;
+            loading.hidden = false;
+            error.hidden = true;
+            return;
+        }
+        if (liveQueueState === "error" || !liveQueueSummary) {
+            setText("[data-queue-serving]", "—");
+            setText("[data-queue-department]", "Unavailable");
+            setText("[data-queue-waiting]", "—");
+            setText("[data-queue-wait-time]", "—");
+            setText("[data-queue-count]", "Unavailable");
+            table.hidden = true;
+            empty.hidden = true;
+            loading.hidden = true;
+            error.hidden = false;
+            return;
+        }
+
+        const summary = liveQueueSummary;
+        const servingTokens = summary.currently_serving;
+        const departments = summary.serving_departments;
+        setText("[data-queue-serving]", servingTokens.length ? servingTokens.join(", ") : "—");
+        setText(
+            "[data-queue-department]",
+            departments.length
+                ? "Department: " + departments.join(", ")
+                : "No token is being served"
+        );
+        setText("[data-queue-waiting]", String(summary.waiting_count));
+        setText(
+            "[data-queue-wait-time]",
+            summary.estimated_wait_minutes === null
+                ? "—"
+                : summary.estimated_wait_minutes + " min"
+        );
+        setText(
+            "[data-queue-wait-note]",
+            summary.patients_ahead === null
+                ? "Approximate estimate; actual waiting time may vary."
+                : summary.patients_ahead + (summary.patients_ahead === 1 ? " patient ahead. " : " patients ahead. ") +
+                    "Approximate estimate; actual waiting time may vary."
+        );
+        setText(
+            "[data-queue-count]",
+            summary.record_count + (summary.record_count === 1 ? " patient" : " patients")
+        );
+        table.hidden = liveQueueRecords.length === 0;
+        empty.hidden = liveQueueRecords.length !== 0;
+        loading.hidden = true;
+        error.hidden = true;
         if (!rows) return;
-        rows.replaceChildren();
-        ordered.forEach(function (item) {
+
+        liveQueueRecords.forEach(function (item) {
             const row = document.createElement("tr");
-            [item.token, item.patientName, item.department].forEach(function (value) {
+            [item.token, item.patient_name || "Private", item.department].forEach(function (value, index) {
                 const cell = document.createElement("td");
                 cell.textContent = value;
+                if (index === 1 && !item.patient_name) {
+                    cell.setAttribute("aria-label", "Name hidden for privacy");
+                }
                 row.appendChild(cell);
             });
             const statusCell = document.createElement("td");
             const badge = document.createElement("span");
-            badge.className = "status-badge " + statusClass(item.status);
+            badge.className = "status-badge " + liveQueueStatusClass(item.status_key);
             badge.textContent = item.status;
             statusCell.appendChild(badge);
             row.appendChild(statusCell);
             rows.appendChild(row);
         });
-        if (empty) {
-            empty.hidden = ordered.length !== 0;
-            rows.closest(".table-scroll").hidden = ordered.length === 0;
+    }
+
+    async function refreshLiveQueue() {
+        if (liveQueueRefreshInFlight) return;
+        liveQueueRefreshInFlight = true;
+        try {
+            const response = await fetch("/patient/api/live-queue", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "application/json" }
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload || payload.status !== "ok" ||
+                !Array.isArray(payload.records) || !payload.summary) {
+                throw new Error("The live queue response was invalid.");
+            }
+            const validRecords = payload.records.every(function (item) {
+                return item && typeof item.token === "string" &&
+                    (item.patient_name === null || typeof item.patient_name === "string") &&
+                    typeof item.department === "string" &&
+                    typeof item.status === "string" &&
+                    typeof item.status_key === "string";
+            });
+            if (!validRecords ||
+                !Array.isArray(payload.summary.currently_serving) ||
+                !Array.isArray(payload.summary.serving_departments) ||
+                typeof payload.summary.waiting_count !== "number" ||
+                typeof payload.summary.record_count !== "number" ||
+                !(payload.summary.patients_ahead === null ||
+                    typeof payload.summary.patients_ahead === "number") ||
+                !(payload.summary.estimated_wait_minutes === null ||
+                    typeof payload.summary.estimated_wait_minutes === "number")) {
+                throw new Error("The live queue response was invalid.");
+            }
+            liveQueueRecords = payload.records;
+            liveQueueSummary = payload.summary;
+            liveQueueState = "ready";
+        } catch (error) {
+            liveQueueRecords = [];
+            liveQueueSummary = null;
+            liveQueueState = "error";
+        } finally {
+            liveQueueRefreshInFlight = false;
+            renderQueue();
         }
     }
 
@@ -349,9 +450,11 @@ document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".nav-item[data-nav]").forEach(function (item) {
             item.classList.toggle("is-active", item.dataset.nav === page);
         });
+        document.querySelector(".main-content").classList.toggle("queue-background-active", page === "queue");
         if (updateHash !== false && window.location.hash !== "#" + page) {
             window.history.pushState(null, "", "#" + page);
         }
+        if (page === "queue") refreshLiveQueue();
         if (page === "token") renderToken();
         if (page === "queue") renderQueue();
         if (page === "profile") renderProfile();
@@ -598,6 +701,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     loadData();
     renderAll();
+    refreshLiveQueue();
+    window.setInterval(refreshLiveQueue, 15000);
     const bookingName = document.querySelector("#booking-name");
     bookingName.value = profile.name;
 
