@@ -86,3 +86,406 @@ a { color: inherit; text-decoration: none; }
     .dashboard-header .brand { font-size: 15px; }
     .dashboard-header .brand-mark { width: 34px; height: 34px; }
 }
+
+.doctor-login-shell {
+    --ink: #123773;
+    --muted: #45689c;
+    --teal: #0877dc;
+    --teal-dark: #0754aa;
+    --mint: #e2efff;
+    --border: #c7d8f0;
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    overflow-x: hidden;
+    background: #edf5ff;
+}
+.doctor-login-shell .doctor-aside {
+    isolation: isolate;
+    min-width: 0;
+    padding: 28px clamp(28px, 4.8vw, 66px);
+    background-color: #073b99;
+    background-image:
+        radial-gradient(circle at 78% 46%, rgba(81, 192, 255, .36), transparent 35%),
+        linear-gradient(90deg, rgba(2, 36, 105, .75), rgba(4, 64, 158, .39) 54%, rgba(4, 74, 163, .2)),
+        url("../images/doctor-login-background.png"),
+        linear-gradient(135deg, #062c75, #0758c8 62%, #159cf0);
+    background-position: center, center, right 2% center, center;
+    background-size: cover, cover, 30% 100%, cover;
+    background-repeat: no-repeat;
+}
+.doctor-login-shell .doctor-aside::before,
+.doctor-login-shell .doctor-aside::after { content: none; }
+.doctor-login-shell .brand-light { z-index: 2; }
+.doctor-login-shell .brand-light .anukrama-brand {
+    padding: 9px 16px 11px;
+    border-radius: 22px;
+    box-shadow: 0 8px 22px rgba(5, 29, 79, .2);
+}
+.doctor-login-shell .brand-light .anukrama-brand img { width: clamp(160px, 17vw, 218px); }
+.doctor-login-shell .brand-light .anukrama-brand-tagline { font-size: 14px; }
+.doctor-login-shell .aside-copy {
+    z-index: 2;
+    max-width: 490px;
+    margin: auto 0;
+    padding: 34px 0;
+}
+.doctor-login-shell .doctor-portal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 16px;
+    border: 1px solid rgba(38, 197, 255, .85);
+    border-radius: 24px;
+    color: #e5f6ff;
+    background: rgba(0, 93, 194, .35);
+    box-shadow: inset 0 0 18px rgba(21, 182, 255, .16);
+    font-size: 12px;
+    letter-spacing: .08em;
+}
+.doctor-login-shell .doctor-portal-pill svg {
+    width: 28px;
+    height: 21px;
+    fill: none;
+    stroke: #b9f1ff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.doctor-login-shell .aside-copy h1 {
+    max-width: 490px;
+    margin: 19px 0 17px;
+    color: #fff;
+    font: 800 clamp(36px, 3.45vw, 49px)/1.14 "Manrope", sans-serif;
+    letter-spacing: -.04em;
+    text-shadow: 0 2px 18px rgba(2, 25, 82, .2);
+}
+.doctor-login-shell .aside-copy p {
+    max-width: 440px;
+    color: #f0f8ff;
+    font-size: 16px;
+    line-height: 1.55;
+}
+.doctor-login-shell .back-light {
+    z-index: 2;
+    color: #f1f8ff;
+    font-size: 14px;
+    font-weight: 600;
+}
+.doctor-login-shell .doctor-art {
+    z-index: 1;
+    inset: 0;
+    width: auto;
+    height: auto;
+}
+.doctor-login-shell .medical-cross {
+    position: absolute;
+    color: rgba(103, 210, 255, .52);
+    font: 500 43px/1 "DM Sans", sans-serif;
+    text-shadow: 0 0 15px rgba(110, 213, 255, .6);
+}
+.doctor-login-shell .medical-cross-one { top: 7%; right: 23%; filter: blur(1.4px); }
+.doctor-login-shell .medical-cross-two { top: 8%; left: 3%; font-size: 27px; opacity: .6; }
+.doctor-login-shell .doctor-glow {
+    position: absolute;
+    right: 7%;
+    bottom: 29%;
+    display: grid;
+    width: 145px;
+    height: 145px;
+    place-items: center;
+    border: 1px solid rgba(145, 220, 255, .35);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(57, 177, 255, .28), transparent 68%);
+    box-shadow: 0 0 38px rgba(46, 173, 255, .26);
+}
+.doctor-login-shell .doctor-glow::before,
+.doctor-login-shell .doctor-glow::after {
+    position: absolute;
+    border: 1px solid rgba(161, 227, 255, .23);
+    border-radius: 50%;
+    content: "";
+}
+.doctor-login-shell .doctor-glow::before { inset: 13px; }
+.doctor-login-shell .doctor-glow::after { inset: -13px; }
+.doctor-login-shell .doctor-cross {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    transform: none;
+    border: 0;
+    color: transparent;
+    background: transparent;
+    font: 500 118px/.8 "DM Sans", sans-serif;
+    -webkit-text-stroke: 3px #fff;
+    text-shadow: 0 0 8px #fff, 0 0 22px #58d5ff, 0 0 40px #20a8ff;
+    box-shadow: none;
+}
+.doctor-login-shell .ecg-line {
+    position: absolute;
+    right: -1%;
+    bottom: 17%;
+    width: 47%;
+    height: 112px;
+    overflow: visible;
+    filter: drop-shadow(0 0 7px rgba(154, 235, 255, .8));
+}
+.doctor-login-shell .ecg-line path {
+    fill: none;
+    stroke: #f5fdff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.doctor-login-shell .wave-line {
+    position: absolute;
+    right: -8%;
+    bottom: -7%;
+    width: 116%;
+    height: 19%;
+    transform: rotate(7deg);
+    border-top: 2px solid rgba(174, 224, 255, .78);
+    border-radius: 52% 48% 0 0;
+    box-shadow: 0 -7px 20px rgba(90, 193, 255, .16);
+}
+.doctor-login-shell .wave-line::after {
+    position: absolute;
+    top: 17px;
+    left: 4%;
+    width: 96%;
+    height: 100%;
+    transform: rotate(3deg);
+    border-top: 1px solid rgba(210, 239, 255, .46);
+    border-radius: 48% 52% 0 0;
+    content: "";
+}
+.doctor-login-shell .auth-main {
+    min-width: 0;
+    min-height: 100vh;
+    padding: 28px clamp(18px, 2.5vw, 36px);
+    background: linear-gradient(145deg, #f3f8ff, #e4efff);
+}
+.doctor-login-shell .auth-card {
+    display: flex;
+    width: min(100%, 580px);
+    min-height: min(92vh, 710px);
+    flex-direction: column;
+    align-items: center;
+    padding: 20px clamp(25px, 3.5vw, 48px) 34px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 34px;
+    background: linear-gradient(145deg, #fff, #f8fbff);
+    box-shadow: 0 12px 30px rgba(28, 86, 166, .2), 0 3px 9px rgba(15, 66, 140, .08);
+}
+.doctor-login-shell .welcome-icon {
+    display: grid;
+    width: 132px;
+    height: 132px;
+    flex: 0 0 auto;
+    margin: 0 0 14px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #dcecff;
+}
+.doctor-login-shell .welcome-icon svg { width: 104px; height: 104px; }
+.doctor-login-shell .welcome-icon svg > path:first-child { fill: #0752ae; }
+.doctor-login-shell .welcome-icon .doctor-face,
+.doctor-login-shell .welcome-icon .doctor-coat { fill: #fff; }
+.doctor-login-shell .welcome-icon .doctor-stethoscope {
+    fill: none;
+    stroke: #0752ae;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.doctor-login-shell .welcome-icon svg > circle:last-child { fill: #0752ae; }
+.doctor-login-shell .doctor-portal-label {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 19px;
+    color: #153b7d;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .15em;
+    text-align: center;
+}
+.doctor-login-shell .doctor-portal-label::before,
+.doctor-login-shell .doctor-portal-label::after {
+    height: 1px;
+    flex: 1 1 auto;
+    background: #8eb8ff;
+    content: "";
+}
+.doctor-login-shell .auth-card h2 {
+    margin: 11px 0 4px;
+    color: #102f70;
+    font: 800 clamp(34px, 3.1vw, 43px)/1.14 "Manrope", sans-serif;
+    letter-spacing: -.045em;
+    text-align: center;
+}
+.doctor-login-shell .subheading {
+    margin: 0 0 24px;
+    color: #365d9a;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: center;
+}
+.doctor-login-shell .flash-list { width: 100%; }
+.doctor-login-shell .auth-form {
+    display: grid;
+    width: 100%;
+    gap: 8px;
+}
+.doctor-login-shell .auth-form label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 9px;
+    color: #163c7d;
+    font-size: 13px;
+    font-weight: 700;
+}
+.doctor-login-shell .auth-form label svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: #0752ae;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.doctor-login-shell .input-wrap { position: relative; }
+.doctor-login-shell .input-wrap .field-icon {
+    position: absolute;
+    top: 50%;
+    left: 17px;
+    width: 21px;
+    height: 21px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #456ba2;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.doctor-login-shell .auth-form input {
+    height: 55px;
+    padding: 0 16px 0 54px;
+    border: 1.5px solid #85b4ff;
+    border-radius: 14px;
+    color: #183e7d;
+    background: #eff5ff;
+    font-size: 14px;
+}
+.doctor-login-shell .auth-form input:focus {
+    border-color: #3e91ff;
+    box-shadow: 0 0 0 4px rgba(44, 127, 237, .14);
+}
+.doctor-login-shell .auth-form input::placeholder { color: #6b86b0; }
+.doctor-login-shell .password-wrap input { padding-right: 82px; }
+.doctor-login-shell .password-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    right: 13px;
+    color: #31588f;
+    font-size: 11px;
+}
+.doctor-login-shell .password-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.doctor-login-shell .primary-button {
+    display: flex;
+    width: 100%;
+    min-height: 56px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+    border-radius: 28px;
+    background: linear-gradient(100deg, #078fe7, #0751bb);
+    box-shadow: 0 12px 25px rgba(12, 107, 215, .3);
+    font-size: 14px;
+    transition: transform .18s, box-shadow .18s, filter .18s;
+}
+.doctor-login-shell .primary-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+    box-shadow: 0 15px 29px rgba(12, 107, 215, .36);
+}
+.doctor-login-shell .primary-button:disabled { cursor: wait; opacity: .88; }
+.doctor-login-shell .login-button-icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.doctor-login-shell .submit-spinner {
+    display: none;
+    width: 17px;
+    height: 17px;
+    border: 2px solid rgba(255, 255, 255, .45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: doctor-login-spin .7s linear infinite;
+}
+.doctor-login-shell .primary-button.is-submitting .submit-spinner { display: inline-block; }
+@keyframes doctor-login-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1020px) {
+    .doctor-login-shell .doctor-aside { padding-right: 30px; padding-left: 30px; }
+    .doctor-login-shell .aside-copy h1 { font-size: clamp(34px, 4vw, 42px); }
+    .doctor-login-shell .doctor-glow { right: 3%; width: 125px; height: 125px; }
+    .doctor-login-shell .doctor-cross { font-size: 100px; }
+}
+@media (max-width: 1020px) and (min-height: 850px) {
+    .doctor-login-shell .doctor-glow { bottom: 12%; }
+    .doctor-login-shell .ecg-line { bottom: 10%; }
+}
+@media (max-width: 760px) {
+    .doctor-login-shell { grid-template-columns: minmax(0, 1fr); }
+    .doctor-login-shell .doctor-aside {
+        display: flex;
+        min-height: 410px;
+        padding: 22px 26px;
+        background-size: cover, cover, auto 55%, cover;
+        background-position: center, center, right 4% center, center;
+    }
+    .doctor-login-shell .brand-light .anukrama-brand { padding: 7px 12px 8px; border-radius: 17px; }
+    .doctor-login-shell .brand-light .anukrama-brand img { width: 158px; }
+    .doctor-login-shell .brand-light .anukrama-brand-tagline { font-size: 11px; }
+    .doctor-login-shell .aside-copy { padding: 20px 0; }
+    .doctor-login-shell .aside-copy h1 { max-width: 490px; font-size: clamp(32px, 6vw, 42px); }
+    .doctor-login-shell .doctor-glow { right: 6%; bottom: 14%; opacity: .72; }
+    .doctor-login-shell .ecg-line { right: 0; bottom: 10%; width: 45%; }
+    .doctor-login-shell .wave-line { height: 13%; }
+    .doctor-login-shell .auth-main { min-height: auto; padding: 28px 20px 24px; }
+    .doctor-login-shell .auth-card { min-height: 0; padding: 32px clamp(22px, 6vw, 48px); border-radius: 28px; }
+    .doctor-login-shell .welcome-icon { width: 104px; height: 104px; }
+    .doctor-login-shell .welcome-icon svg { width: 78px; height: 78px; }
+}
+@media (max-width: 440px) {
+    .doctor-login-shell .doctor-aside { min-height: 370px; padding: 18px; }
+    .doctor-login-shell .doctor-aside {
+        background-size: cover, cover, auto 36%, cover;
+        background-position: center, center, right 5% top, center;
+    }
+    .doctor-login-shell .aside-copy h1 { max-width: 275px; font-size: 29px; }
+    .doctor-login-shell .aside-copy p { font-size: 14px; }
+    .doctor-login-shell .doctor-portal-pill { padding: 7px 12px; font-size: 10px; }
+    .doctor-login-shell .doctor-art { display: none; }
+    .doctor-login-shell .auth-main { padding: 20px 12px; }
+    .doctor-login-shell .auth-card { padding: 26px 18px; border-radius: 22px; }
+    .doctor-login-shell .welcome-icon { width: 88px; height: 88px; }
+    .doctor-login-shell .welcome-icon svg { width: 68px; height: 68px; }
+    .doctor-login-shell .doctor-portal-label { gap: 10px; font-size: 11px; }
+    .doctor-login-shell .auth-card h2 { font-size: 31px; }
+    .doctor-login-shell .subheading { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .doctor-login-shell .submit-spinner { animation: none; }
+}

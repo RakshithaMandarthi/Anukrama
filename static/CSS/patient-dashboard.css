@@ -141,7 +141,7 @@ a { color: inherit; text-decoration: none; }
 .service-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; color: var(--blue); background: transparent; }
 .service-icon .icon { width: 23px; height: 23px; stroke-width: 2.2; }
 
-.booking-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 18px; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
 .panel { border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px #18344905; }
 .booking-form { padding: 23px; }
 .panel-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 21px; }
@@ -169,13 +169,16 @@ a { color: inherit; text-decoration: none; }
 .button-primary:hover { background: var(--blue-dark); }
 .button-outline { border-color: #d8e2ec; color: #52697b; background: #fff; }
 .button-outline:hover { border-color: #a9c2df; color: var(--blue); }
-.submit-booking { min-width: 150px; margin-top: 21px; }
+.booking-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 21px; }
+.submit-booking { min-width: 150px; }
 .form-alert { margin: -6px 0 17px; padding: 11px 13px; border-radius: 9px; color: #a9463d; background: #fff1ef; font-size: 12px; line-height: 1.5; }
-.support-card { padding: 21px; border: 1px solid #deebf9; border-radius: 15px; background: linear-gradient(155deg, #f1f7ff, #fff); }
-.support-icon { width: 39px; height: 39px; margin-bottom: 13px; color: var(--blue); }
-.support-card h2 { margin: 0; font: 700 16px "Manrope", sans-serif; }
-.support-card p { margin: 8px 0 15px; color: var(--muted); font-size: 11px; line-height: 1.7; }
-.support-contact { display: block; color: var(--blue); font-size: 11px; font-weight: 700; line-height: 1.5; }
+.support-card { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 18px; padding: 11px 15px; border: 1px solid #deebf9; border-radius: 13px; background: rgba(255, 255, 255, .82); box-shadow: 0 6px 16px #173b6010; }
+.support-copy { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.support-icon { width: 36px; height: 36px; color: var(--blue); }
+.support-card h2 { margin: 0; font: 700 13px "Manrope", sans-serif; }
+.support-card p { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.support-contact { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; padding-left: 17px; border-left: 1px solid #d9e6f2; color: var(--blue); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.support-contact .icon { width: 16px; height: 16px; }
 .booking-confirmation { margin-top: 17px; padding: 16px 18px; border: 1px solid #c9e8d8; border-radius: 12px; color: #246847; background: #eef9f2; font-size: 12px; line-height: 1.6; }
 .booking-confirmation strong { color: #176642; }
 .booking-confirmation button { margin-left: 9px; border: 0; color: #176642; background: transparent; font-weight: 700; cursor: pointer; }
@@ -284,12 +287,6 @@ td:first-child { color: #2c4a61; font-weight: 700; }
     .summary-icon { width: 54px; height: 54px; }
     .summary-icon .icon { width: 26px; height: 26px; }
     .summary-arrow { width: 30px; height: 30px; }
-    .booking-layout { grid-template-columns: minmax(0, 1fr); }
-    .support-card { display: grid; grid-template-columns: 42px 1fr; column-gap: 12px; padding: 15px; }
-    .support-icon { grid-row: span 3; margin: 0; }
-    .support-card h2 { align-self: end; }
-    .support-card p { margin: 5px 0 8px; }
-    .support-contact { grid-column: 2; }
 }
 @media (max-width: 560px) {
     .dashboard-header { min-height: 96px; padding: 0 14px; }
@@ -324,7 +321,11 @@ td:first-child { color: #2c4a61; font-weight: 700; }
     .field-wide { grid-column: auto; }
     .panel-heading h2 { font-size: 15px; }
     .panel-heading { margin-bottom: 17px; }
+    .booking-actions { align-items: stretch; flex-direction: column; }
     .submit-booking { width: 100%; }
+    .support-card { gap: 10px; padding: 10px; }
+    .support-copy { flex: 1 1 145px; }
+    .support-contact { gap: 6px; padding-left: 10px; font-size: 11px; }
     .queue-stats { grid-template-columns: 1fr; gap: 9px; }
     .queue-stat { padding: 13px 15px; }
     .queue-stat strong { font-size: 20px; }

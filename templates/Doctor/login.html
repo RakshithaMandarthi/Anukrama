@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effaf8">
+    <meta name="theme-color" content="#0b4db5">
     <title>Doctor Login | ANUKRAMA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,31 +12,41 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-login.css') }}">
 </head>
 <body>
-    <main class="auth-shell doctor-shell">
+    <main class="auth-shell doctor-shell doctor-login-shell">
         <section class="auth-aside doctor-aside">
             <div class="brand-light">{% include "_branding.html" %}</div>
             <div class="aside-copy">
-                <span class="eyebrow">Doctor portal</span>
-                <h1>More focus on care. Less friction in the day.</h1>
-                <p>Every Second Matters. Every Patient Counts.</p>
+                <span class="eyebrow doctor-portal-pill">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>
+                    DOCTOR PORTAL
+                </span>
+                <h1>More focus on care.<br>Less friction in the day.</h1>
+                <p>Every Second Matters, Every Patient Counts.</p>
             </div>
             <div class="doctor-art" aria-hidden="true">
-                <div class="orbit orbit-one"></div>
-                <div class="orbit orbit-two"></div>
-                <div class="doctor-cross">+</div>
-                <span class="orbit-dot"></span>
+                <span class="medical-cross medical-cross-one">+</span>
+                <span class="medical-cross medical-cross-two">+</span>
+                <div class="doctor-glow"><span class="doctor-cross">+</span></div>
+                <svg class="ecg-line" viewBox="0 0 400 110" preserveAspectRatio="none">
+                    <path d="M0 60h95l14-1 11-15 12 38 17-94 20 111 15-55 12 21 12-14 12 9h170"/>
+                </svg>
+                <span class="wave-line"></span>
             </div>
             <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
         </section>
 
         <section class="auth-main">
-            <div class="mobile-brand">
-                {% include "_branding.html" %}
-            </div>
             <div class="auth-card">
-                <div class="mobile-eyebrow">Doctor Portal</div>
-                <div class="welcome-icon" aria-hidden="true">D</div>
-                <p class="eyebrow desktop-eyebrow">Doctor Portal</p>
+                <div class="welcome-icon" aria-hidden="true">
+                    <svg viewBox="0 0 64 64">
+                        <path d="M32 7a13 13 0 0 0-8.8 22.6v4.1c-7.9 2.5-13.2 9.1-13.2 17v3.8c0 1.7 1.3 3 3 3h38c1.7 0 3-1.3 3-3v-3.8c0-7.9-5.3-14.5-13.2-17v-4.1A13 13 0 0 0 32 7Z"/>
+                        <path class="doctor-face" d="M22 25c1.3 7.2 5.2 11 10 11s8.7-3.8 10-11l-2.3-8.2-8.1-3.1-8.1 3.1Z"/>
+                        <path class="doctor-coat" d="m23.2 33.1 8.8 7.1 8.8-7.1 3.3 2.4-5.1 8.2 3.2 11.8H21.8L25 43.7l-5.1-8.2Z"/>
+                        <path class="doctor-stethoscope" d="M27 38v5a5 5 0 0 0 10 0v-2m0 0a3 3 0 1 0 3 3"/>
+                        <circle cx="40" cy="44" r="2"/>
+                    </svg>
+                </div>
+                <div class="doctor-portal-label"><span>DOCTOR PORTAL</span></div>
                 <h2>Welcome back</h2>
                 <p class="subheading">Sign in to access your clinical workspace.</p>
 
@@ -50,28 +60,42 @@
                     {% endif %}
                 {% endwith %}
 
-                <form method="post" action="{{ url_for('doctor_login') }}" class="auth-form">
+                <form method="post" action="{{ url_for('doctor_login') }}" class="auth-form" autocomplete="off" data-doctor-login-form>
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                    <label for="doctor_id">Doctor ID</label>
-                    <input id="doctor_id" name="doctor_id" type="text"
-                           placeholder="For example, DOC001" maxlength="10"
-                           autocomplete="username" required>
-
-                    <label for="password">Password</label>
-                    <div class="password-wrap">
-                        <input id="password" name="password" type="password"
-                               placeholder="Enter your password" autocomplete="current-password"
-                               required>
-                        <button class="password-toggle" type="button" data-password-toggle
-                                aria-label="Show password" aria-pressed="false">Show</button>
+                    <label for="doctor_id">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 5 0M14 10h4m-4 4h4"/></svg>
+                        Doctor ID
+                    </label>
+                    <div class="input-wrap">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        <input id="doctor_id" name="doctor_id" type="text"
+                               placeholder="Enter Doctor ID" maxlength="10"
+                               autocomplete="off" required>
                     </div>
 
-                    <button class="primary-button" type="submit">Sign in to Doctor Portal</button>
+                    <label for="password">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>
+                        Password
+                    </label>
+                    <div class="input-wrap password-wrap">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+                        <input id="password" name="password" type="password"
+                               placeholder="Enter Password" autocomplete="off"
+                               required>
+                        <button class="password-toggle" type="button" data-password-toggle
+                                aria-label="Show password" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span data-password-toggle-label>Show</span>
+                        </button>
+                    </div>
+
+                    <button class="primary-button" type="submit" aria-busy="false">
+                        <svg class="login-button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+                        <span data-submit-label>Sign In to Doctor Portal</span>
+                        <span class="submit-spinner" aria-hidden="true"></span>
+                    </button>
                 </form>
-                <p class="privacy-note"><span aria-hidden="true">✓</span> Secure access for authorised care teams.</p>
-                <a class="back-link back-mobile" href="{{ url_for('home') }}">← Back to Home</a>
             </div>
-            <footer class="auth-footer">© ANUKRAMA · Digital Clinic Queue Management System</footer>
         </section>
     </main>
     <script src="{{ url_for('static', filename='JavaScript/patient-login.js') }}" defer></script>

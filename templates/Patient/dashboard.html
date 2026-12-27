@@ -137,9 +137,19 @@
                             <div class="field"><label for="appointment-date">Appointment date <span class="required">*</span></label><select id="appointment-date" name="date" required disabled><option value="">Select department first</option></select></div>
                             <div class="field field-wide"><label>Available time slots <span class="required">*</span></label><div class="time-slots" data-time-slots><span class="field-hint">Choose a department, doctor and date first.</span></div><input type="hidden" name="time" data-selected-time required></div>
                         </div>
-                        <button class="button button-primary submit-booking" type="submit"><svg class="icon"><use href="#icon-check"></use></svg> Book token</button>
+                        <div class="booking-actions">
+                            <button class="button button-primary submit-booking" type="submit"><svg class="icon"><use href="#icon-check"></use></svg> Book token</button>
+                            <aside class="support-card" aria-label="Hospital support contact">
+                                <div class="support-copy">
+                                    <span class="support-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg></span>
+                                    <div><h2>Need Assistance?</h2><p>Contact our hospital support team for assistance.</p></div>
+                                </div>
+                                <a class="support-contact" href="tel:08202577123" aria-label="Call hospital support at 0820-2577123">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg><span>0820-2577123</span>
+                                </a>
+                            </aside>
+                        </div>
                     </form>
-                    <aside class="support-card"><span class="support-icon"><svg class="icon"><use href="#icon-heart"></use></svg></span><h2>Here to help</h2><p>Need help choosing a department or booking your visit? Our support team is happy to assist.</p><span class="support-contact">Please contact the hospital reception desk during opening hours.</span></aside>
                 </div>
                 <div class="booking-confirmation" data-booking-confirmation hidden></div>
             </section>
