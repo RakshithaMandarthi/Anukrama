@@ -1,0 +1,148 @@
+.admin-login-shell {
+    --ink: #123773;
+    --muted: #45689c;
+    --teal: #0877dc;
+    --teal-dark: #0754aa;
+    --mint: #e2efff;
+    --border: #c7d8f0;
+    position: relative;
+    display: block;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: hidden;
+    isolation: isolate;
+    background-color: #dcecff;
+    background-image:
+        linear-gradient(145deg, rgba(226, 239, 255, .2), rgba(226, 239, 255, .12)),
+        url("../images/hospital.jpeg");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
+.admin-login-shell .doctor-aside {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+}
+
+.admin-login-shell .brand-light {
+    position: absolute;
+    top: 38px;
+    left: clamp(30px, 5vw, 76px);
+    pointer-events: auto;
+}
+
+.admin-login-shell .aside-copy,
+.admin-login-shell .doctor-art {
+    display: none;
+}
+
+.admin-login-shell .back-light {
+    position: absolute;
+    bottom: 24px;
+    left: clamp(30px, 5vw, 76px);
+    z-index: 1;
+    padding: 11px 17px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 999px;
+    color: #123773;
+    background: rgba(255, 255, 255, .84);
+    box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
+    pointer-events: auto;
+}
+
+.admin-login-shell .auth-main {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 28px;
+    background: transparent;
+}
+
+.admin-login-shell .auth-card {
+    width: min(100%, 420px);
+    padding: 28px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 28px;
+    background: rgba(255, 255, 255, .86);
+    box-shadow: 0 12px 30px rgba(28, 86, 166, .2), 0 3px 9px rgba(15, 66, 140, .08);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.admin-login-shell .auth-card h2 {
+    color: #102f70;
+    text-align: center;
+}
+
+.admin-login-shell .subheading {
+    color: #45689c;
+    text-align: center;
+}
+
+.admin-login-shell .primary-button {
+    background: linear-gradient(100deg, #078fe7, #0751bb);
+    box-shadow: 0 10px 22px rgba(12, 107, 215, .25);
+}
+
+.admin-login-shell .primary-button:hover {
+    box-shadow: 0 13px 25px rgba(12, 107, 215, .32);
+}
+
+.admin-login-shell .auth-footer {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    left: 16px;
+    margin: 0;
+    color: #fff;
+    text-shadow: 0 1px 5px rgba(10, 39, 77, .7);
+}
+
+@media (max-width: 760px) {
+    .admin-login-shell .doctor-aside {
+        display: block;
+    }
+
+    .admin-login-shell .brand-light {
+        top: 18px;
+        left: 18px;
+    }
+
+    .admin-login-shell .mobile-brand {
+        display: none;
+    }
+
+    .admin-login-shell .back-light {
+        display: none;
+    }
+
+    .admin-login-shell .auth-main {
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 24px 22px;
+    }
+
+    .admin-login-shell .auth-card {
+        padding: 28px clamp(22px, 6vw, 32px);
+    }
+
+    .admin-login-shell .back-mobile {
+        display: inline-flex;
+        margin-top: 18px;
+        padding: 10px 17px;
+        border: 1px solid rgba(255, 255, 255, .9);
+        border-radius: 999px;
+        color: #123773;
+        background: rgba(255, 255, 255, .88);
+        box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
+    }
+}

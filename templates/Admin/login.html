@@ -10,9 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/admin-login.css') }}">
 </head>
 <body>
-    <main class="auth-shell doctor-shell">
+    <main class="auth-shell doctor-shell admin-login-shell">
         <section class="auth-aside doctor-aside">
             <div class="brand-light">{% include "_branding.html" %}</div>
             <div class="aside-copy">
@@ -37,7 +38,7 @@
                 <div class="welcome-icon" aria-hidden="true">A</div>
                 <p class="eyebrow desktop-eyebrow">Admin portal</p>
                 <h2>Administrator sign in</h2>
-                <p class="subheading">Sign in to manage hospital patient records.</p>
+                <p class="subheading">Command the Flow, Coordinate the Care</p>
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
                         <div class="flash-list" aria-live="polite">
