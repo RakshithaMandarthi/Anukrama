@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Receptionist Dashboard | ANUKRAMA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/receptionist-dashboard.css') }}">
+</head>
+<body class="receptionist-dashboard" data-initial-page="{{ initial_page or 'overview' }}">
+<svg class="icon-library" aria-hidden="true">
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0m1-14v6m-3-3h6"/></symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m6.5-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm10 10v-2a4 4 0 0 0-3-3.87m-1-11.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4h16v-4a2 2 0 0 1 0-4V5H4z"/><path d="M13 5v2m0 4v2m0 4v2"/></symbol>
+    <symbol id="icon-doctor" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M4 3h4m4 0h4m-6 9v2a5 5 0 0 0 10 0v-1"/><circle cx="18" cy="11" r="2"/></symbol>
+    <symbol id="icon-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></symbol>
+</svg>
+<header class="receptionist-header">
+    {% set brand_link_endpoint = "receptionist_dashboard" %}
+    <div class="brand">{% include "_branding.html" %}</div>
+    <div class="header-tagline"><strong>Welcome, {{ receptionist_name or 'Ram' }}!</strong><span>Care Coordinated, Time Optimized</span></div>
+    <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button class="logout-button" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg> Logout</button>
+    </form>
+</header>
+<div class="receptionist-layout">
+    <aside class="receptionist-sidebar">
+        <p class="sidebar-label">RECEPTIONIST MENU</p>
+        <nav>
+            <button class="nav-item" type="button" data-nav="overview"><svg class="icon"><use href="#icon-grid"></use></svg>Overview</button>
+            <a class="nav-item" data-nav="register" href="{{ url_for('receptionist_register') }}"><svg class="icon"><use href="#icon-plus"></use></svg>Register Patient</a>
+            <button class="nav-item" type="button" data-nav="records"><svg class="icon"><use href="#icon-users"></use></svg>Patient Record</button>
+            <button class="nav-item" type="button" data-nav="tokens"><svg class="icon"><use href="#icon-ticket"></use></svg>Generate Token</button>
+            <button class="nav-item" type="button" data-nav="doctors"><svg class="icon"><use href="#icon-doctor"></use></svg>Available Doctors</button>
+            <button class="nav-item" type="button" data-nav="queue"><svg class="icon"><use href="#icon-queue"></use></svg>Manage Queue</button>
+            <button class="nav-item" type="button" data-nav="profile"><svg class="icon"><use href="#icon-user"></use></svg>My Profile</button>
+        </nav>
+        <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg>Logout</button>
+        </form>
+    </aside>
+    <main class="receptionist-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}<div class="flash-list">{% for category, message in messages %}<p class="flash flash-{{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+        {% endwith %}
+
+        <section class="page-section" data-page="overview">
+            <div class="welcome-banner"><div><p class="eyebrow">RECEPTION OVERVIEW</p><h1>Welcome, {{ receptionist_name or 'Ram' }}!</h1><p>Care Coordinated, Time Optimized</p></div></div>
+            <div class="stats-grid">
+                <article class="stat-card"><span class="stat-icon blue"><svg class="icon"><use href="#icon-users"></use></svg></span><div><small>Total Patients</small><strong>{{ stats.total_patients }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon violet"><svg class="icon"><use href="#icon-doctor"></use></svg></span><div><small>Doctors Available</small><strong>{{ stats.doctors_available if stats.doctors_available is not none else '—' }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon green"><svg class="icon"><use href="#icon-ticket"></use></svg></span><div><small>Patient Served</small><strong>{{ stats.patient_served }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon cyan"><svg class="icon"><use href="#icon-plus"></use></svg></span><div><small>New Registration</small><strong>{{ stats.new_registration }}</strong></div></article>
+            </div>
+            <div class="overview-actions">
+                <a class="primary-action" href="{{ url_for('receptionist_register') }}"><svg class="icon"><use href="#icon-plus"></use></svg> Register New Patient</a>
+                <button class="secondary-action" type="button" data-nav="queue">View Live Queue</button>
+            </div>
+        </section>
+
+        <section class="page-section" data-page="register">
+            <div class="page-heading"><div><p class="eyebrow">PATIENT MANAGEMENT</p><h1>Patient Registration</h1></div></div>
+            {% if registration_result %}
+            <section class="registration-success" aria-live="polite">
+                <span class="success-check">✓</span>
+                <h2>{{ 'Patient Already Registered' if registration_result.duplicate else 'Registration Successful' }}</h2>
+                <dl><div><dt>Patient Name</dt><dd>{{ registration_result.patient_name }}</dd></div><div><dt>Patient ID</dt><dd>{{ registration_result.patient_id }}</dd></div><div><dt>Token Number</dt><dd>{{ registration_result.token }}</dd></div><div><dt>Registration Date</dt><dd>{{ registration_result.registration_date }}</dd></div><div><dt>Queue Status</dt><dd>{{ registration_result.status }}</dd></div></dl>
+                <a href="{{ url_for('receptionist_dashboard') }}" class="primary-action">Return to Receptionist Dashboard</a>
+            </section>
+            {% else %}
+            <section class="registration-card">
+                <div class="card-heading"><div><h2>Register New Patient</h2><p>Fields marked <span>*</span> are required. New registrations enter the General Medicine queue.</p></div></div>
+                {% macro field_error(name) %}{% if field_errors.get(name) %}<small class="field-error" role="alert">{{ field_errors[name] }}</small>{% endif %}{% endmacro %}
+                <form method="post" action="{{ url_for('receptionist_register') }}" id="receptionist-registration-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-grid">
+                        <div class="field field-wide"><label for="full_name">Full Name *</label><input id="full_name" name="full_name" maxlength="100" required placeholder="Enter patient's full name" value="{{ form_data.get('full_name', '') }}">{{ field_error('full_name') }}</div>
+                        <div class="field"><label for="date_of_birth">Date of Birth *</label><input id="date_of_birth" name="date_of_birth" type="date" max="{{ today }}" required value="{{ form_data.get('date_of_birth', '') }}">{{ field_error('date_of_birth') }}</div>
+                        <div class="field"><label for="age">Age</label><input id="age" type="text" readonly placeholder="Calculated automatically"></div>
+                        <div class="field"><label for="gender">Gender *</label><select id="gender" name="gender" required><option value="">Select gender</option><option value="Male" {% if form_data.get('gender') == 'Male' %}selected{% endif %}>Male</option><option value="Female" {% if form_data.get('gender') == 'Female' %}selected{% endif %}>Female</option><option value="Other" {% if form_data.get('gender') == 'Other' %}selected{% endif %}>Other</option></select>{{ field_error('gender') }}</div>
+                        <div class="field"><label for="phone">Phone Number *</label><input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required placeholder="Enter phone number" value="{{ form_data.get('phone', '') }}">{{ field_error('phone') }}</div>
+                        <div class="field field-wide"><label for="address">Address *</label><textarea id="address" name="address" rows="3" maxlength="150" required placeholder="Enter complete residential address">{{ form_data.get('address', '') }}</textarea>{{ field_error('address') }}</div>
+                        <div class="field"><label for="district">District *</label><select id="district" name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district }}" {% if form_data.get('district') == district %}selected{% endif %}>{{ district }}</option>{% endfor %}</select>{{ field_error('district') }}</div>
+                        <div class="field"><label for="pincode">Pincode *</label><input id="pincode" name="pincode" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required placeholder="Enter pincode" value="{{ form_data.get('pincode', '') }}">{{ field_error('pincode') }}</div>
+                        <div class="field"><label for="guardian_name">Parent Name / Guardian Name *</label><input id="guardian_name" name="guardian_name" maxlength="100" required placeholder="Enter parent or guardian name" value="{{ form_data.get('guardian_name', '') }}">{{ field_error('guardian_name') }}</div>
+                        <div class="field"><label for="guardian_phone">Guardian Phone Number *</label><input id="guardian_phone" name="guardian_phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required placeholder="Enter guardian phone number" value="{{ form_data.get('guardian_phone', '') }}">{{ field_error('guardian_phone') }}</div>
+                    </div>
+                    <button class="primary-action submit-registration" type="submit"><svg class="icon"><use href="#icon-ticket"></use></svg> Register &amp; Generate Token</button>
+                </form>
+            </section>
+            {% endif %}
+        </section>
+
+        <section class="page-section" data-page="records"><div class="page-heading"><div><p class="eyebrow">PATIENT MANAGEMENT</p><h1>Patient Record</h1></div></div><div class="data-card"><table><thead><tr><th>Patient ID</th><th>Name</th><th>Phone</th><th>District</th><th>Gender</th></tr></thead><tbody>{% for patient in patients %}<tr><td>{{ patient.patient_id }}</td><td>{{ patient.full_name }}</td><td>{{ patient.phone }}</td><td>{{ patient.district }}</td><td>{{ patient.gender or '—' }}</td></tr>{% else %}<tr><td colspan="5">No patient records found.</td></tr>{% endfor %}</tbody></table></div></section>
+        <section class="page-section" data-page="tokens"><div class="page-heading"><div><p class="eyebrow">QUEUE TOKEN</p><h1>Generate Token</h1></div></div><div class="data-card action-card"><p>Register a patient to automatically generate and associate a queue token.</p><a class="primary-action" href="{{ url_for('receptionist_register') }}">Register &amp; Generate Token</a></div></section>
+        <section class="page-section" data-page="doctors"><div class="page-heading"><div><p class="eyebrow">CLINICAL TEAM</p><h1>Available Doctors</h1>{% if stats.doctors_available is none %}<p class="page-subtitle">The database does not track doctor availability separately; the directory below lists registered doctors.</p>{% endif %}</div></div><div class="data-card"><table><thead><tr><th>Doctor ID</th><th>Name</th><th>Department</th></tr></thead><tbody>{% for doctor in doctors %}<tr><td>{{ doctor.doctor_id }}</td><td>{{ doctor.name or 'Not provided' }}</td><td>{{ doctor.department or 'Not provided' }}</td></tr>{% else %}<tr><td colspan="3">No doctor records found.</td></tr>{% endfor %}</tbody></table></div></section>
+        <section class="page-section" data-page="queue"><div class="page-heading"><div><p class="eyebrow">LIVE QUEUE</p><h1>Manage Queue</h1></div></div><div class="data-card"><table><thead><tr><th>Token</th><th>Patient</th><th>Patient ID</th><th>Status</th></tr></thead><tbody>{% for item in queue %}<tr><td>{{ item.token }}</td><td>{{ item.patient_name }}</td><td>{{ item.patient_id }}</td><td>{{ item.status }}</td></tr>{% else %}<tr><td colspan="4">No queue records found.</td></tr>{% endfor %}</tbody></table></div></section>
+        <section class="page-section" data-page="profile"><div class="page-heading"><div><p class="eyebrow">ACCOUNT DETAILS</p><h1>My Profile</h1></div></div><div class="data-card profile-card"><span class="profile-avatar">{{ receptionist_name[:1] if receptionist_name else 'R' }}</span><div><strong>{{ receptionist_name or 'Receptionist' }}</strong><p>Receptionist ID: {{ receptionist_id or 'Not available' }}</p><p>Role: Receptionist</p></div></div></section>
+    </main>
+</div>
+<script src="{{ url_for('static', filename='JavaScript/receptionist-dashboard.js') }}" defer></script>
+</body>
+</html>

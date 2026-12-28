@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eaf2fa">
+    <title>Receptionist Login | ANUKRAMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/receptionist-login.css') }}">
+</head>
+<body class="receptionist-login-page">
+    <header class="login-brand" aria-label="ANUKRAMA">
+        <span class="login-brand-icon">
+            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="" width="110" height="73">
+        </span>
+        <div class="login-brand-copy">
+            <strong>ANUKRAMA</strong>
+            <span>Care Coordinate, Time optimized</span>
+        </div>
+    </header>
+
+    <main class="login-main">
+        <section class="login-card" aria-labelledby="login-title">
+            <div class="login-heading">
+                <span class="receptionist-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <circle cx="21" cy="15" r="8"></circle>
+                        <path d="M6 40v-4a15 15 0 0 1 30 0v4"></path>
+                        <path d="M38 9v12m-6-6h12"></path>
+                    </svg>
+                </span>
+                <h1 id="login-title">Receptionist Login</h1>
+                <p class="login-tagline"><span>Care Coordinate, Time optimized</span></p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="login-messages" role="alert" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="login-message login-message-{{ category }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form class="login-form" method="post" action="{{ url_for('receptionist_login') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="login-field">
+                    <label for="employee_id">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+                        Employee ID
+                    </label>
+                    <div class="input-wrap">
+                        <input id="employee_id" name="employee_id" type="text" required autocomplete="username" placeholder="Enter your Employee ID.">
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label for="password">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"></path></svg>
+                        Password
+                    </label>
+                    <div class="input-wrap password-wrap">
+                        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your Password.">
+                        <button class="password-visibility" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">
+                            <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
+                    </div>
+                </div>
+                <button class="login-button" type="submit">Login</button>
+            </form>
+
+            <footer class="login-footer">
+                <p class="authorized-label"><span>Authorized Staff Only</span></p>
+                <p class="copyright">© 2026 ANUKRAMA. All Rights Reserved.</p>
+            </footer>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='JavaScript/receptionist-login.js') }}" defer></script>
+</body>
+</html>

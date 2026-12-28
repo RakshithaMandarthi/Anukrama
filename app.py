@@ -103,6 +103,7 @@ def _role_required(role_name):
                     "Patient": "patient_login",
                     "Doctor": "doctor_login",
                     "Admin": "admin_login",
+                    "Receptionist": "receptionist_login",
                 }.get(role_name, "home")
                 return redirect(url_for(login_endpoint))
             return view_function(*args, **kwargs)
@@ -700,6 +701,545 @@ def patient_live_queue():
             cursor.close()
         if connection is not None:
             connection.close()
+
+
+DISTRICTS = [
+    "Bagalkote", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban",
+    "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru",
+    "Chitradurga", "Dakshina Kannada", "Davangere", "Dharwad",
+    "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar",
+    "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga",
+    "Tumakuru", "Udupi", "Uttara Kannada", "Vijayapura", "Yadgir",
+]
+
+
+def _table_columns(cursor, table_name):
+    cursor.execute(
+        """
+        SELECT COLUMN_NAME
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s
+        """,
+        (table_name,),
+    )
+    return {row["COLUMN_NAME"] for row in cursor.fetchall()}
+
+
+def _require_transactional_tables(cursor, table_names):
+    placeholders = ", ".join(["%s"] * len(table_names))
+    cursor.execute(
+        """
+        SELECT TABLE_NAME, ENGINE
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME IN (""" + placeholders + ")",
+        tuple(table_names),
+    )
+    engines = {
+        row["TABLE_NAME"]: row["ENGINE"]
+        for row in cursor.fetchall()
+    }
+    if any(engines.get(table_name) != "InnoDB" for table_name in table_names):
+        raise RuntimeError(
+            "Patient and queue tables must all use InnoDB to complete registration atomically."
+        )
+
+
+def _doctor_availability_condition(doctor_columns, table_alias=None):
+    prefix = table_alias + "." if table_alias else ""
+    if "is_available" in doctor_columns:
+        return prefix + "is_available = 1"
+    if "available" in doctor_columns:
+        return prefix + "available = 1"
+    if "availability_status" in doctor_columns:
+        return (
+            "LOWER(TRIM(COALESCE(" + prefix +
+            "availability_status, ''))) = 'available'"
+        )
+    return None
+
+
+def _receptionist_stats(cursor):
+    cursor.execute("SELECT COUNT(*) AS value FROM patients")
+    total_patients = cursor.fetchone()["value"]
+
+    doctor_columns = _table_columns(cursor, "doctors")
+    doctor_availability = _doctor_availability_condition(doctor_columns)
+    if doctor_availability:
+        cursor.execute(
+            "SELECT COUNT(*) AS value FROM doctors WHERE " + doctor_availability
+        )
+        doctors_available = cursor.fetchone()["value"]
+    else:
+        doctors_available = None
+
+    cursor.execute(
+        "SELECT COUNT(*) AS value FROM tokens WHERE status = 'completed'"
+    )
+    patient_served = cursor.fetchone()["value"]
+
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS value
+        FROM patients AS p
+        JOIN users AS u ON u.user_id = p.user_id
+        WHERE DATE(u.created_at) = CURDATE()
+        """
+    )
+    new_registration = cursor.fetchone()["value"]
+    return {
+        "total_patients": total_patients,
+        "doctors_available": doctors_available,
+        "patient_served": patient_served,
+        "new_registration": new_registration,
+    }
+
+
+def _queue_token_label(cursor, token_id):
+    cursor.execute(
+        "SELECT token_prefix FROM queue_settings WHERE setting_id = %s LIMIT 1",
+        (1,),
+    )
+    settings = cursor.fetchone()
+    if settings is None or not settings.get("token_prefix"):
+        raise RuntimeError("The queue token prefix is not configured.")
+    return settings["token_prefix"].strip() + str(token_id).zfill(3)
+
+
+def _queue_status_label(status):
+    return {
+        "waiting": "Waiting",
+        "called": "Called",
+        "in_consultation": "Serving",
+        "completed": "Completed",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled",
+    }.get(status, status)
+
+
+def _receptionist_workspace_data(cursor):
+    stats = _receptionist_stats(cursor)
+    cursor.execute(
+        """
+        SELECT patient_id, full_name, phone, date_of_birth,
+               gender, district, pincode
+        FROM patients
+        ORDER BY patient_id DESC
+        LIMIT 250
+        """
+    )
+    patients = cursor.fetchall()
+
+    doctor_columns = _table_columns(cursor, "doctors")
+    doctor_name_column = next(
+        (name for name in ("doctor_name", "full_name", "name") if name in doctor_columns),
+        None,
+    )
+    select_doctor_columns = ["d.doctor_id"]
+    if doctor_name_column:
+        select_doctor_columns.append("d." + doctor_name_column + " AS name")
+    doctor_department_column = (
+        "department_id" if "department_id" in doctor_columns else None
+    )
+    if doctor_department_column:
+        select_doctor_columns.append("dep.department_name AS department")
+    doctor_query = "SELECT " + ", ".join(select_doctor_columns) + " FROM doctors AS d"
+    if doctor_department_column:
+        doctor_query += " LEFT JOIN departments AS dep ON dep.department_id = d.department_id"
+    availability_condition = _doctor_availability_condition(
+        doctor_columns, "d"
+    )
+    if availability_condition:
+        doctor_query += " WHERE " + availability_condition
+    doctor_query += " ORDER BY d.doctor_id"
+    cursor.execute(doctor_query)
+    doctors = cursor.fetchall()
+
+    cursor.execute(
+        """
+        SELECT t.token_id, t.patient_id, t.doctor_id, t.department_id,
+               t.status, p.full_name AS patient_name, d.department_name
+        FROM tokens AS t
+        JOIN patients AS p ON p.patient_id = t.patient_id
+        JOIN departments AS d ON d.department_id = t.department_id
+        WHERE t.created_at >= CURDATE()
+          AND t.created_at < CURDATE() + INTERVAL 1 DAY
+          AND t.status <> 'cancelled'
+        ORDER BY t.token_id DESC
+        LIMIT 100
+        """
+    )
+    queue = cursor.fetchall()
+    for record in queue:
+        record["token"] = _queue_token_label(cursor, record["token_id"])
+        record["status"] = _queue_status_label(record["status"])
+    return stats, patients, doctors, queue
+
+
+@app.route("/receptionist/login", methods=["GET", "POST"])
+def receptionist_login():
+    if request.method == "POST":
+        if not _csrf_is_valid():
+            flash("This form expired. Please try again.", "error")
+            return render_template("Receptionist/login.html"), 400
+
+        employee_id = request.form.get("employee_id", "").strip().upper()
+        password = request.form.get("password", "")
+        if not employee_id or not password:
+            flash("Enter your Employee ID and password.", "error")
+            return render_template("Receptionist/login.html")
+
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+            receptionist_columns = _table_columns(cursor, "receptionist")
+            receptionist_name_column = next(
+                (
+                    column for column in
+                    ("full_name", "receptionist_name", "employee_name", "name")
+                    if column in receptionist_columns
+                ),
+                None,
+            )
+            name_expression = (
+                "r." + receptionist_name_column + " AS full_name"
+                if receptionist_name_column
+                else "'' AS full_name"
+            )
+            cursor.execute(
+                f"""
+                SELECT r.employee_id, r.user_id, {name_expression},
+                       u.password_hash
+                FROM receptionist AS r
+                JOIN users AS u ON u.user_id = r.user_id
+                WHERE r.employee_id = %s
+                  AND LOWER(TRIM(u.role_name)) = 'receptionist'
+                """,
+                (employee_id,),
+            )
+            user = cursor.fetchone()
+            if user and _password_matches(user["password_hash"], password):
+                session.clear()
+                session.permanent = True
+                session["user_id"] = user["user_id"]
+                session["profile_id"] = user["employee_id"]
+                session["role"] = "Receptionist"
+                session["receptionist_name"] = user.get("full_name") or "Receptionist"
+                return redirect(url_for("receptionist_dashboard"))
+            flash("Invalid Employee ID or password.", "error")
+        except RuntimeError as error:
+            app.logger.warning("Receptionist login database is not configured: %s", error)
+            flash("Login is temporarily unavailable. Please try again later.", "error")
+        except mysql.connector.Error:
+            app.logger.exception("Receptionist login query failed.")
+            flash("Login is temporarily unavailable. Please try again later.", "error")
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if connection is not None:
+                connection.close()
+    return render_template("Receptionist/login.html")
+
+
+@app.route("/receptionist/dashboard")
+@_role_required("Receptionist")
+def receptionist_dashboard():
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        stats, patients, doctors, queue = _receptionist_workspace_data(cursor)
+    except RuntimeError as error:
+        app.logger.warning("Receptionist dashboard database is not configured: %s", error)
+        stats = {"total_patients": 0, "doctors_available": None, "patient_served": 0, "new_registration": 0}
+        patients, doctors, queue = [], [], []
+        flash("Dashboard data is temporarily unavailable.", "error")
+    except mysql.connector.Error:
+        app.logger.exception("Receptionist dashboard query failed.")
+        stats = {"total_patients": 0, "doctors_available": None, "patient_served": 0, "new_registration": 0}
+        patients, doctors, queue = [], [], []
+        flash("Dashboard data could not be loaded.", "error")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    return render_template(
+        "Receptionist/dashboard.html",
+        receptionist_name=session.get("receptionist_name", "Ram"),
+        receptionist_id=session.get("profile_id"),
+        stats=stats,
+        patients=patients,
+        doctors=doctors,
+        queue=queue,
+        districts=DISTRICTS,
+        today=date.today().isoformat(),
+        registration_result=session.pop("receptionist_registration_result", None),
+        initial_page="overview",
+        form_data={},
+        field_errors={},
+    )
+
+
+@app.route("/receptionist/register", methods=["GET", "POST"])
+@_role_required("Receptionist")
+def receptionist_register():
+    if request.method == "GET":
+        stats = {"total_patients": 0, "doctors_available": None, "patient_served": 0, "new_registration": 0}
+        patients, doctors, queue = [], [], []
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+            stats, patients, doctors, queue = _receptionist_workspace_data(cursor)
+        except (RuntimeError, mysql.connector.Error):
+            app.logger.exception("Receptionist registration dashboard data could not be loaded.")
+            flash("Dashboard data is temporarily unavailable.", "error")
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if connection is not None:
+                connection.close()
+        return render_template(
+            "Receptionist/dashboard.html",
+            receptionist_name=session.get("receptionist_name", "Ram"),
+            receptionist_id=session.get("profile_id"),
+            stats=stats,
+            patients=patients,
+            doctors=doctors,
+            queue=queue,
+            districts=DISTRICTS,
+            today=date.today().isoformat(),
+            initial_page="register",
+            registration_result=session.pop("receptionist_registration_result", None),
+            form_data=session.pop("receptionist_form_data", {}),
+            field_errors=session.pop("receptionist_field_errors", {}),
+        )
+
+    if not _csrf_is_valid():
+        flash("This form expired. Please try again.", "error")
+        return redirect(url_for("receptionist_register"))
+
+    form_data = {
+        "full_name": request.form.get("full_name", "").strip(),
+        "date_of_birth": request.form.get("date_of_birth", "").strip(),
+        "gender": request.form.get("gender", "").strip(),
+        "phone": request.form.get("phone", "").strip(),
+        "address": request.form.get("address", "").strip(),
+        "district": request.form.get("district", "").strip(),
+        "pincode": request.form.get("pincode", "").strip(),
+        "guardian_name": request.form.get("guardian_name", "").strip(),
+        "guardian_phone": request.form.get("guardian_phone", "").strip(),
+    }
+
+    errors = {}
+    if not form_data["full_name"] or len(form_data["full_name"]) > 100:
+        errors["full_name"] = "Enter a full name of no more than 100 characters."
+    try:
+        date_of_birth = date.fromisoformat(form_data["date_of_birth"])
+        if date_of_birth >= date.today():
+            errors["date_of_birth"] = "Date of birth must be earlier than today."
+    except ValueError:
+        date_of_birth = None
+        errors["date_of_birth"] = "Enter a valid date of birth."
+    if form_data["gender"] not in {"Male", "Female", "Other"}:
+        errors["gender"] = "Select a valid gender."
+    if not PHONE_PATTERN.fullmatch(form_data["phone"]):
+        errors["phone"] = INVALID_PHONE_MESSAGE
+    if not form_data["address"] or len(form_data["address"]) > 150:
+        errors["address"] = "Enter a complete address of no more than 150 characters."
+    if form_data["district"] not in DISTRICTS:
+        errors["district"] = "Select a valid district."
+    if not PINCODE_PATTERN.fullmatch(form_data["pincode"]):
+        errors["pincode"] = INVALID_PINCODE_MESSAGE
+    if not form_data["guardian_name"] or len(form_data["guardian_name"]) > 100:
+        errors["guardian_name"] = "Enter a guardian name of no more than 100 characters."
+    if not PHONE_PATTERN.fullmatch(form_data["guardian_phone"]):
+        errors["guardian_phone"] = INVALID_PHONE_MESSAGE
+    if errors:
+        session["receptionist_form_data"] = form_data
+        session["receptionist_field_errors"] = errors
+        flash("Please correct the highlighted fields.", "error")
+        return redirect(url_for("receptionist_register"))
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        connection.start_transaction()
+        _require_transactional_tables(
+            cursor,
+            ("users", "patients", "tokens", "patient_id_settings"),
+        )
+        patient_settings = _lock_patient_id_settings(cursor)
+
+        cursor.execute(
+            """
+            SELECT patient_id
+            FROM patients
+            WHERE BINARY TRIM(full_name) = BINARY %s
+              AND date_of_birth = %s
+              AND BINARY COALESCE(NULLIF(TRIM(gender), ''), '') = BINARY %s
+              AND BINARY phone = %s
+              AND BINARY TRIM(address) = BINARY %s
+              AND BINARY TRIM(district) = BINARY %s
+              AND BINARY pincode = %s
+              AND BINARY TRIM(guardian_name) = BINARY %s
+              AND BINARY guardian_phone = %s
+            LIMIT 1
+            """,
+            (
+                form_data["full_name"], date_of_birth, form_data["gender"],
+                form_data["phone"], form_data["address"], form_data["district"],
+                form_data["pincode"], form_data["guardian_name"],
+                form_data["guardian_phone"],
+            ),
+        )
+        existing_patient = cursor.fetchone()
+        if existing_patient:
+            patient_id = existing_patient["patient_id"]
+            cursor.execute(
+                "SELECT token_id, status FROM tokens WHERE patient_id = %s ORDER BY token_id DESC LIMIT 1",
+                (patient_id,),
+            )
+            existing_token = cursor.fetchone()
+            if existing_token:
+                token_number = _queue_token_label(
+                    cursor, existing_token["token_id"]
+                )
+                connection.rollback()
+                session.pop("receptionist_form_data", None)
+                session.pop("receptionist_field_errors", None)
+                result = {
+                    "patient_id": patient_id,
+                    "patient_name": form_data["full_name"],
+                    "token": token_number,
+                    "status": _queue_status_label(existing_token["status"]),
+                    "registration_date": date.today().isoformat(),
+                    "duplicate": True,
+                }
+                session["receptionist_registration_result"] = result
+                return redirect(url_for("receptionist_register"))
+        else:
+            patient_id = None
+
+        if patient_id is None:
+            patient_id = _next_patient_id(cursor, patient_settings)
+            password_hash = generate_password_hash(form_data["phone"])
+            cursor.execute(
+                """
+                INSERT INTO users (role_name, created_at, password_hash)
+                VALUES (%s, %s, %s)
+                """,
+                ("Patient", datetime.now(), password_hash),
+            )
+            user_id = cursor.lastrowid
+            cursor.execute(
+                """
+                INSERT INTO patients (
+                    patient_id, user_id, full_name, date_of_birth, gender, phone,
+                    address, district, pincode, guardian_name, guardian_phone
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    patient_id, user_id, form_data["full_name"], date_of_birth,
+                    form_data["gender"], form_data["phone"], form_data["address"],
+                    form_data["district"], form_data["pincode"],
+                    form_data["guardian_name"], form_data["guardian_phone"],
+                ),
+            )
+
+        cursor.execute(
+            """
+            SELECT department_id
+            FROM departments
+            WHERE LOWER(TRIM(department_name)) = %s
+            ORDER BY department_id
+            LIMIT 1
+            """,
+            ("general medicine",),
+        )
+        department = cursor.fetchone()
+        if department is None:
+            raise RuntimeError(
+                "The General Medicine department is not configured for receptionist registrations."
+            )
+        doctor_columns = _table_columns(cursor, "doctors")
+        if "department_id" not in doctor_columns:
+            raise RuntimeError(
+                "Doctors are not linked to departments in the configured database."
+            )
+        cursor.execute(
+            """
+            SELECT doctor_id
+            FROM doctors
+            WHERE department_id = %s
+            ORDER BY doctor_id
+            LIMIT 1
+            """,
+            (department["department_id"],),
+        )
+        doctor = cursor.fetchone()
+        if doctor is None:
+            raise RuntimeError(
+                "No doctor is assigned to the General Medicine department."
+            )
+        cursor.execute(
+            """
+            INSERT INTO tokens (
+                patient_id, doctor_id, department_id, status, created_at
+            ) VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
+                patient_id, doctor["doctor_id"], department["department_id"],
+                "waiting", datetime.now(),
+            ),
+        )
+        token_id = cursor.lastrowid
+        token_label = _queue_token_label(cursor, token_id)
+        connection.commit()
+
+        session.pop("receptionist_form_data", None)
+        session.pop("receptionist_field_errors", None)
+        result = {
+            "patient_id": patient_id,
+            "patient_name": form_data["full_name"],
+            "token": token_label,
+            "status": "Waiting",
+            "registration_date": date.today().isoformat(),
+            "duplicate": False,
+        }
+        session["receptionist_registration_result"] = result
+        return redirect(url_for("receptionist_register"))
+    except (PatientIdGenerationError, mysql.connector.IntegrityError) as error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.warning("Receptionist patient registration failed: %s", error)
+        flash("The patient or token could not be created. Please try again.", "error")
+    except RuntimeError as error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.warning("Receptionist registration workflow is not configured: %s", error)
+        session["receptionist_form_data"] = form_data
+        flash(str(error), "error")
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Receptionist patient registration database failure.")
+        session["receptionist_form_data"] = form_data
+        flash("Registration is temporarily unavailable. Please try again.", "error")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+    return redirect(url_for("receptionist_register"))
 
 
 @app.route("/doctor/login", methods=["GET", "POST"])
