@@ -1,0 +1,158 @@
+{% extends "Admin/base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block breadcrumb %}Appointments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">BOOKING &amp; SCHEDULING</p>
+        <h1>APPOINTMENTS</h1>
+        <p class="page-subtitle">View and manage all hospital appointments and queue tokens.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="book-appt-modal">
+            <svg class="icon icon-sm"><use href="#lucide-plus"></use></svg>
+            <span>New Booking / Token</span>
+        </button>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="Appointment statistics">
+    <article class="stat-card">
+        <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-calendar-check"></use></svg></span>
+        <div class="stat-meta"><span>Total Appointments</span><strong>{{ stats.total }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon royal"><svg class="icon icon-lg"><use href="#lucide-calendar"></use></svg></span>
+        <div class="stat-meta"><span>Today's Appointments</span><strong>{{ stats.today }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon orange"><svg class="icon icon-lg"><use href="#lucide-clock"></use></svg></span>
+        <div class="stat-meta"><span>Upcoming / Active</span><strong>{{ stats.upcoming }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon red"><svg class="icon icon-lg"><use href="#lucide-x"></use></svg></span>
+        <div class="stat-meta"><span>Cancelled</span><strong>{{ stats.cancelled }}</strong></div>
+    </article>
+</section>
+
+<div class="alert alert-info">
+    <svg class="icon icon-sm"><use href="#lucide-info"></use></svg>
+    <span>Backed directly by the existing MySQL <code>tokens</code> table so appointments and queue status stay synchronized. Time-slot scheduling requires an approved <code>appointments</code> table extension if needed.</span>
+</div>
+
+<section class="card">
+    <form class="filter-bar" method="get" action="{{ url_for('admin_appointments') }}">
+        <div class="search-input-wrap">
+            <svg class="icon"><use href="#lucide-search"></use></svg>
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Token ID, Patient ID or Name" data-table-search="#appt-tbody">
+        </div>
+        <select class="form-control" name="department">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+            <option value="{{ d.department_id }}" {% if dept_filter == (d.department_id|string) %}selected{% endif %}>{{ d.department_name }}</option>
+            {% endfor %}
+        </select>
+        <select class="form-control" name="status">
+            <option value="">All Statuses</option>
+            {% for val, lbl in token_status_options %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+        </select>
+        <input class="form-control" style="width:auto;" type="date" name="date" value="{{ date_filter }}">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <a class="btn btn-outline" href="{{ url_for('admin_appointments') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Patient ID</th>
+                    <th>Patient Name</th>
+                    <th>Doctor</th>
+                    <th>Department</th>
+                    <th>Date / Time</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
+                </tr>
+            </thead>
+            <tbody id="appt-tbody">
+                {% for a in appointments %}
+                <tr data-search-row>
+                    <td class="id-pill">{{ a.token_label }}</td>
+                    <td>{{ a.patient_id }}</td>
+                    <td><strong>{{ a.patient_name }}</strong></td>
+                    <td>{{ a.doctor_name }}</td>
+                    <td>{{ a.department_name }}</td>
+                    <td>{{ a.created_at.strftime('%d %b %Y, %I:%M %p') if a.created_at else '—' }}</td>
+                    <td><span class="badge badge-{{ status_badge_map.get(a.status, 'neutral') }}">{{ a.status_label }}</span></td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin_appointment_status', token_id=a.token_id) }}" class="action-group">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <select name="status" class="form-control" style="min-height:32px;min-width:125px;font-size:12px;padding:4px 8px;">
+                                {% for val, lbl in token_status_options %}
+                                <option value="{{ val }}" {% if a.status == val %}selected{% endif %}>{{ lbl }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-outline btn-sm" type="submit">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-calendar-check"></use></svg></div><h3>No appointments found</h3><p>Create a new booking or verify database connectivity.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<dialog class="admin-modal" id="book-appt-modal" aria-labelledby="book-appt-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="book-appt-title">Create New Booking / Queue Token</h2>
+            <button class="icon-btn" type="button" data-close-modal="book-appt-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_appointment_book') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label>Patient <span class="req">*</span></label>
+                        <select name="patient_id" class="form-control" required>
+                            <option value="">Select patient</option>
+                            {% for p in patients_list %}
+                            <option value="{{ p.patient_id }}">{{ p.patient_id }} — {{ p.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Department <span class="req">*</span></label>
+                        <select name="department_id" class="form-control" required>
+                            <option value="">Select department</option>
+                            {% for d in departments %}
+                            <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Doctor <span class="req">*</span></label>
+                        <select name="doctor_id" class="form-control" required>
+                            <option value="">Select doctor</option>
+                            {% for doc in doctors %}
+                            <option value="{{ doc.doctor_id }}">{{ doc.doctor_name }} ({{ doc.department_name or 'Unassigned' }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <p class="form-hint" style="margin-top:10px;">Prevents duplicate active tokens for the same patient and doctor on the same day.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="book-appt-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Generate Token</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}

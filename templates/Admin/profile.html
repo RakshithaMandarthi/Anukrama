@@ -1,0 +1,83 @@
+{% extends "Admin/base.html" %}
+{% block title %}Admin Profile{% endblock %}
+{% block breadcrumb %}Admin Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">ACCOUNT</p>
+        <h1>ADMIN PROFILE</h1>
+        <p class="page-subtitle">Manage your authenticated administrator profile information.</p>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-header">
+        <div class="profile-hero">
+            <span class="profile-photo-lg">
+                {% if profile.profile_photo %}
+                    <img src="{{ profile.profile_photo }}" alt="Admin photo">
+                {% else %}
+                    {{ (profile.full_name or profile.admin_id or 'A')[:1]|upper }}
+                {% endif %}
+            </span>
+            <div>
+                <h2>{{ profile.full_name or profile.admin_id or 'Administrator' }}</h2>
+                <p><span class="id-pill">{{ profile.admin_id }}</span> · {{ profile.role or 'Administrator' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <dl class="detail-grid" style="margin-bottom:24px;">
+            <div class="detail-item"><dt>Admin ID</dt><dd class="id-pill">{{ profile.admin_id or '—' }}</dd></div>
+            <div class="detail-item"><dt>Admin Name</dt><dd>{{ profile.full_name or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Role</dt><dd><span class="badge badge-navy">Administrator</span></dd></div>
+            <div class="detail-item"><dt>Phone Number</dt><dd>{{ profile.phone or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Address</dt><dd>{{ profile.address or 'Not provided' }}</dd></div>
+        </dl>
+
+        {% if editable_fields %}
+        <form method="post" action="{{ url_for('admin_profile') }}" style="border-top:1px solid var(--border-light);padding-top:20px;">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <h3 style="margin:0 0 14px;font:700 15px 'Manrope',sans-serif;color:var(--navy);">Edit Profile</h3>
+            <div class="form-grid">
+                {% if 'full_name' in admin_cols or 'admin_name' in admin_cols or 'name' in admin_cols %}
+                <div class="form-group">
+                    <label for="ap-name">Admin Name</label>
+                    <input id="ap-name" name="full_name" class="form-control" maxlength="100" value="{{ profile.full_name or '' }}">
+                </div>
+                {% endif %}
+                {% if 'phone' in admin_cols %}
+                <div class="form-group">
+                    <label for="ap-phone">Phone Number</label>
+                    <input id="ap-phone" name="phone" class="form-control" maxlength="15" value="{{ profile.phone or '' }}">
+                </div>
+                {% endif %}
+                {% if 'address' in admin_cols %}
+                <div class="form-group form-group-full">
+                    <label for="ap-address">Address</label>
+                    <textarea id="ap-address" name="address" class="form-control">{{ profile.address or '' }}</textarea>
+                </div>
+                {% endif %}
+                {% if 'profile_photo' in admin_cols %}
+                <div class="form-group form-group-full">
+                    <label for="ap-photo">Profile Photo URL</label>
+                    <input id="ap-photo" name="profile_photo" class="form-control" value="{{ profile.profile_photo or '' }}">
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <a class="btn btn-outline" href="{{ url_for('admin_profile') }}">Cancel</a>
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="alert alert-info" style="margin-bottom:0;">
+            <svg class="icon icon-sm"><use href="#lucide-info"></use></svg>
+            <span>Profile editing will automatically enable once MySQL is connected and editable columns (such as <code>full_name</code>, <code>phone</code>, <code>address</code>) are present in the <code>admins</code> table. No schema changes were made automatically.</span>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

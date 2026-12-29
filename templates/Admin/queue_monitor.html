@@ -1,0 +1,174 @@
+{% extends "Admin/base.html" %}
+{% block title %}Queue Monitor{% endblock %}
+{% block breadcrumb %}Queue Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">REAL-TIME FLOW</p>
+        <h1>QUEUE MONITOR</h1>
+        <p class="page-subtitle">Live Queue – Department Wise.</p>
+    </div>
+    <div class="page-actions">
+        <span class="live-pill"><span></span> Auto-refresh (15s)</span>
+        <a class="btn btn-outline" href="{{ url_for('admin_queue_monitor') }}">
+            <svg class="icon icon-sm"><use href="#lucide-refresh-cw"></use></svg>
+            <span>Refresh Queue</span>
+        </a>
+    </div>
+</div>
+
+<!-- Department-wise Queue Summary Cards -->
+<section class="queue-summary-grid" aria-label="Department queue summary" data-queue-cards>
+    {% for card in dept_cards %}
+    <article class="queue-dept-card">
+        <h3>{{ card.department_name }}</h3>
+        <div class="queue-dept-metrics">
+            <div class="queue-metric"><span>Waiting</span><strong>{{ card.waiting_count }}</strong></div>
+            <div class="queue-metric"><span>Avg Wait</span><strong>{{ card.avg_wait_minutes }}m</strong></div>
+            <div class="queue-metric"><span>Serving</span><strong>{{ card.currently_serving }}</strong></div>
+            <div class="queue-metric"><span>Next Token</span><strong>{{ card.next_token }}</strong></div>
+        </div>
+    </article>
+    {% else %}
+    <div class="card" style="grid-column:1/-1;">
+        <div class="empty-state">
+            <div class="empty-icon"><svg class="icon"><use href="#lucide-activity"></use></svg></div>
+            <h3>No live department queue data</h3>
+            <p>Actual department-wise queue metrics will appear here once MySQL is connected and tokens exist for today. No fake queue records are shown.</p>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<!-- Department-wise Queue Tables -->
+{% for card in dept_cards %}
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>{{ card.department_name }}</h2>
+            <p>{{ card.rows|length }} token{% if card.rows|length != 1 %}s{% endif %} recorded today · Serving: <strong>{{ card.currently_serving }}</strong> · Next: <strong>{{ card.next_token }}</strong></p>
+        </div>
+        <span class="badge badge-warning">{{ card.waiting_count }} Waiting</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Patient Name</th>
+                    <th>Doctor Name</th>
+                    <th>Waiting Time</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in card.rows %}
+                <tr>
+                    <td class="id-pill">{{ row.token_label }}</td>
+                    <td><strong>{{ row.patient_name }}</strong></td>
+                    <td>{{ row.doctor_name }}</td>
+                    <td>{% if row.waiting_minutes is not none %}{{ row.waiting_minutes }} min{% else %}—{% endif %}</td>
+                    <td><span class="badge badge-{{ status_badge_map.get(row.status, 'neutral') }}">{{ row.status_label }}</span></td>
+                    <td>
+                        <div class="action-group">
+                            {% if row.status == 'waiting' %}
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="call">
+                                <button class="btn btn-primary btn-sm" type="submit">Call Next</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="skip">
+                                <button class="btn btn-outline btn-sm" type="submit">Skip</button>
+                            </form>
+                            {% elif row.status == 'called' %}
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="start">
+                                <button class="btn btn-primary btn-sm" type="submit">Start</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="skip">
+                                <button class="btn btn-outline btn-sm" type="submit">Skip</button>
+                            </form>
+                            {% elif row.status == 'in_consultation' %}
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="complete">
+                                <button class="btn btn-success btn-sm" type="submit">Complete</button>
+                            </form>
+                            {% elif row.status == 'skipped' %}
+                            <form method="post" action="{{ url_for('admin_queue_action', token_id=row.token_id) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="recall">
+                                <button class="btn btn-outline btn-sm" type="submit">Recall</button>
+                            </form>
+                            {% else %}
+                            <span class="form-hint">No actions</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6"><div class="empty-state"><p>No tokens recorded for {{ card.department_name }} today.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const apiUrl = "{{ url_for('admin_api_queue_monitor') }}";
+    async function pollQueue() {
+        try {
+            const res = await fetch(apiUrl, { credentials: "same-origin", cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status === "ok" && window.location.pathname.endsWith("/queue-monitor")) {
+                // Keep page in sync only when user is not interacting with a modal
+                if (!document.querySelector("dialog[open]")) {
+                    const cards = document.querySelector("[data-queue-cards]");
+                    if (cards && Array.isArray(data.departments) && data.departments.length) {
+                        cards.replaceChildren();
+                        data.departments.forEach(function (card) {
+                            const article = document.createElement("article");
+                            article.className = "queue-dept-card";
+                            const h3 = document.createElement("h3");
+                            h3.textContent = card.department_name;
+                            const metrics = document.createElement("div");
+                            metrics.className = "queue-dept-metrics";
+                            [
+                                ["Waiting", String(card.waiting_count)],
+                                ["Avg Wait", String(card.avg_wait_minutes) + "m"],
+                                ["Serving", card.currently_serving],
+                                ["Next Token", card.next_token]
+                            ].forEach(function (pair) {
+                                const box = document.createElement("div");
+                                box.className = "queue-metric";
+                                const lbl = document.createElement("span");
+                                lbl.textContent = pair[0];
+                                const val = document.createElement("strong");
+                                val.textContent = pair[1];
+                                box.append(lbl, val);
+                                metrics.appendChild(box);
+                            });
+                            article.append(h3, metrics);
+                            cards.appendChild(article);
+                        });
+                    }
+                }
+            }
+        } catch (e) { /* silent backoff on disconnect */ }
+    }
+    window.setInterval(pollQueue, 15000);
+});
+</script>
+{% endblock %}

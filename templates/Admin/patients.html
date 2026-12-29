@@ -1,0 +1,270 @@
+{% extends "Admin/base.html" %}
+{% block title %}Manage Patients{% endblock %}
+{% block breadcrumb %}Manage Patients{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">PATIENT MANAGEMENT</p>
+        <h1>MANAGE PATIENTS</h1>
+        <p class="page-subtitle">View and manage registered patient records.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin_patients') }}">
+            <svg class="icon icon-sm"><use href="#lucide-refresh-cw"></use></svg>
+            <span>Refresh</span>
+        </a>
+    </div>
+</div>
+
+<section class="stats-grid stats-grid-3" aria-label="Patient statistics">
+    <article class="stat-card">
+        <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-users"></use></svg></span>
+        <div class="stat-meta"><span>Total Patients</span><strong>{{ stats.total }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon green"><svg class="icon icon-lg"><use href="#lucide-plus"></use></svg></span>
+        <div class="stat-meta"><span>New Patients Today</span><strong>{{ stats.new_today }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon royal"><svg class="icon icon-lg"><use href="#lucide-check-circle-2"></use></svg></span>
+        <div class="stat-meta"><span>Active Patient Records</span><strong>{{ stats.active }}</strong></div>
+    </article>
+</section>
+
+{% if selected_patient %}
+<section class="card" aria-labelledby="patient-detail-heading">
+    <div class="card-header">
+        <div>
+            <p class="page-eyebrow">PATIENT RECORD</p>
+            <h2 id="patient-detail-heading">{{ selected_patient.full_name }}</h2>
+            <p><span class="id-pill">{{ selected_patient.patient_id }}</span> · Permanent Patient ID</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-open-modal="edit-patient-modal">
+                <svg class="icon icon-sm"><use href="#lucide-pencil"></use></svg>
+                <span>Edit Details</span>
+            </button>
+            <button class="btn btn-danger-outline btn-sm" type="button"
+                data-confirm-action="{{ url_for('admin_patient_delete', patient_id=selected_patient.patient_id) }}"
+                data-confirm-title="Delete Patient Record"
+                data-confirm-message="Are you sure you want to permanently delete {{ selected_patient.full_name }} ({{ selected_patient.patient_id }})? Patients with existing queue/appointment records cannot be deleted."
+                data-confirm-label="Delete Patient">
+                <svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg>
+                <span>Delete</span>
+            </button>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_patients', q=q, gender=gender, department=dept_filter, reg_date=reg_date, page=page) }}">
+                <svg class="icon icon-sm"><use href="#lucide-arrow-left"></use></svg>
+                <span>Back</span>
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div class="detail-item"><dt>Patient ID</dt><dd class="id-pill">{{ selected_patient.patient_id }}</dd></div>
+            <div class="detail-item"><dt>Full Name</dt><dd>{{ selected_patient.full_name }}</dd></div>
+            <div class="detail-item"><dt>Date of Birth</dt><dd>{{ selected_patient.date_of_birth or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Age</dt><dd>{% if selected_patient.date_of_birth %}{{ age_for_patient(selected_patient.date_of_birth) }} years{% else %}Not provided{% endif %}</dd></div>
+            <div class="detail-item"><dt>Gender</dt><dd>{{ selected_patient.gender or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Phone Number</dt><dd>{{ selected_patient.phone or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Email</dt><dd>{{ selected_patient.email or ('Not provided' if has_email else 'Not tracked in current schema') }}</dd></div>
+            <div class="detail-item"><dt>District</dt><dd>{{ selected_patient.district or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>PIN Code</dt><dd>{{ selected_patient.pincode or 'Not provided' }}</dd></div>
+            <div class="detail-item detail-full"><dt>Address</dt><dd>{{ selected_patient.address or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Guardian Name</dt><dd>{{ selected_patient.guardian_name or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Guardian Phone</dt><dd>{{ selected_patient.guardian_phone or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Registration Date</dt><dd>{{ selected_patient.registration_date.strftime('%d %b %Y, %I:%M %p') if selected_patient.registration_date else 'Not available' }}</dd></div>
+            <div class="detail-item"><dt>Assigned Department</dt><dd>{{ selected_patient.department_name or 'Not assigned' }}</dd></div>
+            <div class="detail-item"><dt>Assigned Doctor</dt><dd>{{ selected_patient.doctor_name or 'Not assigned' }}</dd></div>
+            <div class="detail-item"><dt>Account Status</dt><dd><span class="badge badge-success">Active</span></dd></div>
+        </dl>
+    </div>
+
+    <div class="card-header" style="border-top: 1px solid var(--border-light);">
+        <div>
+            <h3>Appointment / Queue History</h3>
+            <p>Recorded visits for this patient.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Token</th><th>Department</th><th>Doctor</th><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for h in patient_history %}
+                <tr>
+                    <td class="id-pill">{{ h.token_label }}</td>
+                    <td>{{ h.department_name }}</td>
+                    <td>{{ h.doctor_name }}</td>
+                    <td>{{ h.created_at.strftime('%d %b %Y, %I:%M %p') if h.created_at else '—' }}</td>
+                    <td><span class="badge badge-{{ status_badge_map.get(h.status, 'neutral') }}">{{ h.status_label }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5"><div class="empty-state"><p>No appointment or queue history found for this patient.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Edit Patient Modal -->
+<dialog class="admin-modal" id="edit-patient-modal" aria-labelledby="edit-patient-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="edit-patient-title">Edit Patient · {{ selected_patient.patient_id }}</h2>
+            <button class="icon-btn" type="button" data-close-modal="edit-patient-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_patient_edit', patient_id=selected_patient.patient_id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="ep-name">Full Name <span class="req">*</span></label>
+                        <input id="ep-name" name="full_name" class="form-control" maxlength="100" required value="{{ selected_patient.full_name }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-dob">Date of Birth <span class="req">*</span></label>
+                        <input id="ep-dob" name="date_of_birth" type="date" class="form-control" max="{{ today }}" required value="{{ selected_patient.date_of_birth.isoformat() if selected_patient.date_of_birth else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-gender">Gender</label>
+                        <select id="ep-gender" name="gender" class="form-control">
+                            <option value="">Select gender</option>
+                            <option value="Male" {% if selected_patient.gender == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if selected_patient.gender == 'Female' %}selected{% endif %}>Female</option>
+                            <option value="Other" {% if selected_patient.gender == 'Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-phone">Phone Number <span class="req">*</span></label>
+                        <input id="ep-phone" name="phone" type="tel" class="form-control" pattern="[6-9][0-9]{9}" maxlength="10" required value="{{ selected_patient.phone or '' }}">
+                    </div>
+                    {% if has_email %}
+                    <div class="form-group">
+                        <label for="ep-email">Email</label>
+                        <input id="ep-email" name="email" type="email" class="form-control" maxlength="254" value="{{ selected_patient.email or '' }}">
+                    </div>
+                    {% endif %}
+                    <div class="form-group form-group-full">
+                        <label for="ep-address">Address <span class="req">*</span></label>
+                        <textarea id="ep-address" name="address" class="form-control" maxlength="150" required>{{ selected_patient.address or '' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-district">District</label>
+                        <input id="ep-district" name="district" class="form-control" maxlength="100" value="{{ selected_patient.district or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-pincode">PIN Code</label>
+                        <input id="ep-pincode" name="pincode" class="form-control" pattern="[1-9][0-9]{5}" maxlength="6" value="{{ selected_patient.pincode or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-gname">Guardian Name</label>
+                        <input id="ep-gname" name="guardian_name" class="form-control" maxlength="100" value="{{ selected_patient.guardian_name or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="ep-gphone">Guardian Phone</label>
+                        <input id="ep-gphone" name="guardian_phone" type="tel" class="form-control" pattern="[6-9][0-9]{9}" maxlength="10" value="{{ selected_patient.guardian_phone or '' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="edit-patient-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endif %}
+
+<section class="card">
+    <form class="filter-bar" method="get" action="{{ url_for('admin_patients') }}">
+        <div class="search-input-wrap">
+            <svg class="icon"><use href="#lucide-search"></use></svg>
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Patient Name, ID or Phone" data-table-search="#patients-tbody">
+        </div>
+        <select class="form-control" name="gender" aria-label="Filter by gender">
+            <option value="">All Genders</option>
+            <option value="Male" {% if gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other" {% if gender == 'Other' %}selected{% endif %}>Other</option>
+        </select>
+        <select class="form-control" name="department" aria-label="Filter by department">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+            <option value="{{ d.department_id }}" {% if dept_filter == (d.department_id|string) %}selected{% endif %}>{{ d.department_name }}</option>
+            {% endfor %}
+        </select>
+        <input class="form-control" style="width:auto;" type="date" name="reg_date" value="{{ reg_date }}" aria-label="Filter by registration date">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <a class="btn btn-outline" href="{{ url_for('admin_patients') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Patient ID</th>
+                    <th>Patient Name</th>
+                    <th>Gender</th>
+                    <th>Phone</th>
+                    <th>Department</th>
+                    <th>Registration Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="patients-tbody">
+                {% for patient in patients %}
+                <tr data-search-row>
+                    <td class="id-pill">{{ patient.patient_id }}</td>
+                    <td><strong>{{ patient.full_name }}</strong></td>
+                    <td>{{ patient.gender or '—' }}</td>
+                    <td>{{ patient.phone or '—' }}</td>
+                    <td>{{ patient.department_name or '—' }}</td>
+                    <td>{{ patient.registration_date.strftime('%d %b %Y') if patient.registration_date else '—' }}</td>
+                    <td>
+                        <div class="action-group">
+                            <a class="icon-action" title="View Details" href="{{ url_for('admin_patients', patient=patient.patient_id, q=q, gender=gender, department=dept_filter, reg_date=reg_date, page=page) }}">
+                                <svg class="icon icon-sm"><use href="#lucide-eye"></use></svg>
+                            </a>
+                            <button class="icon-action danger" type="button" title="Delete Patient"
+                                data-confirm-action="{{ url_for('admin_patient_delete', patient_id=patient.patient_id) }}"
+                                data-confirm-title="Delete Patient Record"
+                                data-confirm-message="Are you sure you want to delete {{ patient.full_name }} ({{ patient.patient_id }})?"
+                                data-confirm-label="Delete">
+                                <svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <div class="empty-icon"><svg class="icon"><use href="#lucide-users"></use></svg></div>
+                            <h3>No patient records found</h3>
+                            <p>Adjust your search filters or verify database connectivity.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        <span>Page {{ page }} of {{ total_pages }} ({{ total_rows }} records)</span>
+        <div class="pagination-links">
+            <a class="page-btn{% if page <= 1 %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page-1, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">Prev</a>
+            {% for p in range(1, total_pages + 1) %}
+                {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+                    <a class="page-btn{% if p == page %} is-active{% endif %}" href="{{ url_for('admin_patients', page=p, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+            <a class="page-btn{% if page >= total_pages %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page+1, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">Next</a>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

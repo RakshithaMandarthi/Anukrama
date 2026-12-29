@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#123568">
+    <title>{% block title %}Admin Panel{% endblock %} | ANUKRAMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/admin-dashboard.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="admin-app" data-active-page="{{ active_page|default('dashboard') }}">
+    <!-- Inline Lucide-style SVG icon library (zero external dependencies) -->
+    <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="lucide-layout-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+        <symbol id="lucide-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="lucide-stethoscope" viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></symbol>
+        <symbol id="lucide-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></symbol>
+        <symbol id="lucide-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
+        <symbol id="lucide-calendar-check" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></symbol>
+        <symbol id="lucide-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+        <symbol id="lucide-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+        <symbol id="lucide-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+        <symbol id="lucide-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+        <symbol id="lucide-menu" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
+        <symbol id="lucide-panel-left-close" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></symbol>
+        <symbol id="lucide-panel-left-open" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></symbol>
+        <symbol id="lucide-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="lucide-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="lucide-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+        <symbol id="lucide-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+        <symbol id="lucide-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+        <symbol id="lucide-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="lucide-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+        <symbol id="lucide-trash-2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+        <symbol id="lucide-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+        <symbol id="lucide-check-circle-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+        <symbol id="lucide-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+        <symbol id="lucide-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+        <symbol id="lucide-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+        <symbol id="lucide-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+        <symbol id="lucide-shield-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="lucide-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+        <symbol id="lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+        <symbol id="lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="lucide-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+        <symbol id="lucide-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+        <symbol id="lucide-play" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+        <symbol id="lucide-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+        <symbol id="lucide-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+        <symbol id="lucide-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+        <symbol id="lucide-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+    </svg>
+
+    <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+        <div class="sidebar-brand">
+            <a class="sidebar-brand-link" href="{{ url_for('admin_dashboard') }}">
+                <span class="sidebar-logo-wrap">
+                    <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="ANUKRAMA logo" width="44" height="44">
+                </span>
+                <span class="sidebar-brand-text">
+                    <strong>ANUKRAMA</strong>
+                    <small>Command the Flow, Coordinate the Care</small>
+                </span>
+            </a>
+            <button class="sidebar-collapse-btn" type="button" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar">
+                <svg class="icon icon-collapse"><use href="#lucide-panel-left-close"></use></svg>
+                <svg class="icon icon-expand"><use href="#lucide-panel-left-open"></use></svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-link{% if active_page == 'dashboard' %} is-active{% endif %}" href="{{ url_for('admin_dashboard') }}" title="Dashboard">
+                <svg class="icon"><use href="#lucide-layout-dashboard"></use></svg>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a class="nav-link{% if active_page == 'patients' %} is-active{% endif %}" href="{{ url_for('admin_patients') }}" title="Manage Patients">
+                <svg class="icon"><use href="#lucide-users"></use></svg>
+                <span class="nav-label">Manage Patients</span>
+            </a>
+            <a class="nav-link{% if active_page == 'doctors' %} is-active{% endif %}" href="{{ url_for('admin_doctors') }}" title="Manage Doctors">
+                <svg class="icon"><use href="#lucide-stethoscope"></use></svg>
+                <span class="nav-label">Manage Doctors</span>
+            </a>
+            <a class="nav-link{% if active_page == 'receptionists' %} is-active{% endif %}" href="{{ url_for('admin_receptionists') }}" title="Manage Receptionists">
+                <svg class="icon"><use href="#lucide-user-check"></use></svg>
+                <span class="nav-label">Manage Receptionists</span>
+            </a>
+            <a class="nav-link{% if active_page == 'departments' %} is-active{% endif %}" href="{{ url_for('admin_departments') }}" title="Departments">
+                <svg class="icon"><use href="#lucide-building-2"></use></svg>
+                <span class="nav-label">Departments</span>
+            </a>
+            <a class="nav-link{% if active_page == 'appointments' %} is-active{% endif %}" href="{{ url_for('admin_appointments') }}" title="Appointments">
+                <svg class="icon"><use href="#lucide-calendar-check"></use></svg>
+                <span class="nav-label">Appointments</span>
+            </a>
+            <a class="nav-link{% if active_page == 'queue' %} is-active{% endif %}" href="{{ url_for('admin_queue_monitor') }}" title="Queue Monitor">
+                <svg class="icon"><use href="#lucide-activity"></use></svg>
+                <span class="nav-label">Queue Monitor</span>
+            </a>
+            <a class="nav-link{% if active_page == 'settings' %} is-active{% endif %}" href="{{ url_for('admin_settings') }}" title="Settings">
+                <svg class="icon"><use href="#lucide-settings"></use></svg>
+                <span class="nav-label">Settings</span>
+            </a>
+            <button class="nav-link nav-link-logout" type="button" data-open-logout title="Logout">
+                <svg class="icon"><use href="#lucide-log-out"></use></svg>
+                <span class="nav-label">Logout</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="sidebar-status-dot" aria-hidden="true"></span>
+            <span class="nav-label">Admin Portal · {{ admin_id or session.get('profile_id', '') }}</span>
+        </div>
+    </aside>
+
+    <div class="admin-shell">
+        <header class="admin-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" type="button" data-mobile-menu aria-label="Open navigation menu">
+                    <svg class="icon"><use href="#lucide-menu"></use></svg>
+                </button>
+                <div class="topbar-breadcrumb">
+                    <span class="topbar-org">ANUKRAMA</span>
+                    <span class="topbar-sep" aria-hidden="true">/</span>
+                    <span class="topbar-current">{% block breadcrumb %}Dashboard{% endblock %}</span>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="topbar-dropdown" data-dropdown="notifications">
+                    <button class="icon-btn notif-btn" type="button" data-dropdown-toggle="notifications" aria-label="Notifications" aria-expanded="false">
+                        <svg class="icon"><use href="#lucide-bell"></use></svg>
+                        <span class="notif-badge" data-notif-badge {% if not unread_notifications_count %}hidden{% endif %}>
+                            {{ unread_notifications_count if unread_notifications_count else 0 }}
+                        </span>
+                    </button>
+                    <div class="dropdown-panel notif-panel" data-dropdown-panel="notifications" hidden>
+                        <div class="dropdown-header">
+                            <strong>Notifications</strong>
+                            <button class="link-btn" type="button" data-mark-all-read>Mark all read</button>
+                        </div>
+                        <div class="notif-list" data-notif-list>
+                            <p class="notif-empty">Loading recent system events…</p>
+                        </div>
+                        <div class="dropdown-footer">
+                            <a href="{{ url_for('admin_notifications') }}">View notification history <svg class="icon icon-sm"><use href="#lucide-arrow-right"></use></svg></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topbar-dropdown" data-dropdown="profile">
+                    <button class="profile-trigger" type="button" data-dropdown-toggle="profile" aria-expanded="false" aria-label="Open admin menu">
+                        <span class="admin-avatar">
+                            {% if admin_profile_photo %}
+                                <img src="{{ admin_profile_photo }}" alt="">
+                            {% else %}
+                                {{ (admin_display_name or admin_id or 'A')[:1]|upper }}
+                            {% endif %}
+                        </span>
+                        <span class="profile-trigger-text">
+                            <strong>{{ admin_display_name or admin_id or 'Administrator' }}</strong>
+                            <small>Administrator</small>
+                        </span>
+                        <svg class="icon icon-sm"><use href="#lucide-chevron-down"></use></svg>
+                    </button>
+                    <div class="dropdown-panel profile-panel" data-dropdown-panel="profile" hidden>
+                        <div class="dropdown-profile-head">
+                            <strong>{{ admin_display_name or admin_id or 'Administrator' }}</strong>
+                            <small>{{ admin_id or session.get('profile_id', '') }}</small>
+                        </div>
+                        <a class="dropdown-item" href="{{ url_for('admin_profile') }}">
+                            <svg class="icon icon-sm"><use href="#lucide-user"></use></svg>
+                            <span>Admin Profile</span>
+                        </a>
+                        <button class="dropdown-item dropdown-item-danger" type="button" data-open-logout>
+                            <svg class="icon icon-sm"><use href="#lucide-log-out"></use></svg>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <svg class="icon icon-sm">
+                                    <use href="#lucide-{% if category == 'success' %}check-circle-2{% elif category == 'error' %}alert-circle{% else %}info{% endif %}"></use>
+                                </svg>
+                                <span>{{ message }}</span>
+                                <button class="alert-close" type="button" data-dismiss-alert aria-label="Dismiss">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% if db_unavailable %}
+                <div class="alert alert-warning" role="alert">
+                    <svg class="icon icon-sm"><use href="#lucide-database"></use></svg>
+                    <span><strong>Database connection unavailable:</strong> {{ db_error_message or 'Unable to connect to MySQL using the existing configuration in db.py. No fake data is displayed.' }}</span>
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="admin-footer">
+            <span>© ANUKRAMA Hospital Queue Management System</span>
+            <span>Command the Flow, Coordinate the Care</span>
+        </footer>
+    </div>
+
+    <div class="toast-region" data-toast-region aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Secure Logout Confirmation Modal -->
+    <dialog class="admin-modal" id="logout-modal" aria-labelledby="logout-modal-title">
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <h2 id="logout-modal-title">Confirm Logout</h2>
+                <button class="icon-btn" type="button" data-close-modal="logout-modal" aria-label="Close">
+                    <svg class="icon icon-sm"><use href="#lucide-x"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to end your administrator session and sign out?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="logout-modal">Cancel</button>
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger" type="submit">
+                        <svg class="icon icon-sm"><use href="#lucide-log-out"></use></svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Reusable Delete / Action Confirmation Modal -->
+    <dialog class="admin-modal" id="confirm-modal" aria-labelledby="confirm-modal-title">
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <h2 id="confirm-modal-title" data-confirm-title>Confirm Action</h2>
+                <button class="icon-btn" type="button" data-close-modal="confirm-modal" aria-label="Close">
+                    <svg class="icon icon-sm"><use href="#lucide-x"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p data-confirm-message>Are you sure you want to continue?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="confirm-modal">Cancel</button>
+                <form method="post" action="" data-confirm-form>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger" type="submit" data-confirm-submit>Confirm</button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        window.ANUKRAMA_CSRF = "{{ csrf_token() }}";
+        window.ANUKRAMA_NOTIF_URL = "{{ url_for('admin_api_notifications') }}";
+        window.ANUKRAMA_NOTIF_READ_URL = "{{ url_for('admin_api_notifications_read') }}";
+    </script>
+    <script src="{{ url_for('static', filename='JavaScript/admin-dashboard.js') }}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

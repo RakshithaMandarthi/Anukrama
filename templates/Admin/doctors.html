@@ -1,0 +1,285 @@
+{% extends "Admin/base.html" %}
+{% block title %}Manage Doctors{% endblock %}
+{% block breadcrumb %}Manage Doctors{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">CLINICAL TEAM</p>
+        <h1>MANAGE DOCTORS</h1>
+        <p class="page-subtitle">View, add, update and manage doctor information.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="add-doctor-modal">
+            <svg class="icon icon-sm"><use href="#lucide-plus"></use></svg>
+            <span>Add Doctor</span>
+        </button>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="Doctor statistics">
+    <article class="stat-card">
+        <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-stethoscope"></use></svg></span>
+        <div class="stat-meta"><span>Total Doctors</span><strong>{{ stats.total }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon green"><svg class="icon icon-lg"><use href="#lucide-check-circle-2"></use></svg></span>
+        <div class="stat-meta"><span>Available Today</span><strong>{{ stats.available if has_avail_col else '—' }}</strong>{% if not has_avail_col %}<small>Not tracked in schema</small>{% endif %}</div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon orange"><svg class="icon icon-lg"><use href="#lucide-clock"></use></svg></span>
+        <div class="stat-meta"><span>On Leave</span><strong>{{ stats.on_leave if has_avail_col else '—' }}</strong>{% if not has_avail_col %}<small>Not tracked in schema</small>{% endif %}</div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon royal"><svg class="icon icon-lg"><use href="#lucide-activity"></use></svg></span>
+        <div class="stat-meta"><span>In Consultation</span><strong>{{ stats.in_consultation }}</strong><small>Active today</small></div>
+    </article>
+</section>
+
+{% if selected_doctor %}
+<section class="card">
+    <div class="card-header">
+        <div class="profile-hero">
+            <span class="table-avatar" style="width:52px;height:52px;font-size:18px;">
+                {% if selected_doctor.profile_photo %}<img src="{{ selected_doctor.profile_photo }}" alt="">{% else %}{{ selected_doctor.doctor_name[:2]|upper }}{% endif %}
+            </span>
+            <div>
+                <p class="page-eyebrow">DOCTOR PROFILE</p>
+                <h2>{{ selected_doctor.doctor_name }}</h2>
+                <p><span class="id-pill">{{ selected_doctor.doctor_id }}</span> · {{ selected_doctor.department_name or 'Unassigned' }}</p>
+            </div>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-open-modal="edit-doctor-modal">
+                <svg class="icon icon-sm"><use href="#lucide-pencil"></use></svg><span>Edit</span>
+            </button>
+            <button class="btn btn-danger-outline btn-sm" type="button"
+                data-confirm-action="{{ url_for('admin_doctor_delete', doctor_id=selected_doctor.doctor_id) }}"
+                data-confirm-title="Delete Doctor"
+                data-confirm-message="Delete doctor {{ selected_doctor.doctor_name }} ({{ selected_doctor.doctor_id }})? Doctors with existing tokens cannot be deleted."
+                data-confirm-label="Delete Doctor">
+                <svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg><span>Delete</span>
+            </button>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_doctors') }}">Back</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div class="detail-item"><dt>Doctor ID</dt><dd class="id-pill">{{ selected_doctor.doctor_id }}</dd></div>
+            <div class="detail-item"><dt>Doctor Name</dt><dd>{{ selected_doctor.doctor_name }}</dd></div>
+            <div class="detail-item"><dt>Department</dt><dd>{{ selected_doctor.department_name or 'Not assigned' }}</dd></div>
+            <div class="detail-item"><dt>Specialization</dt><dd>{{ selected_doctor.specialization or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Qualification</dt><dd>{{ selected_doctor.qualification or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Experience</dt><dd>{{ selected_doctor.experience or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Phone</dt><dd>{{ selected_doctor.phone or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Email</dt><dd>{{ selected_doctor.email or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Consultation Fees</dt><dd>{{ selected_doctor.consultation_fees or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Available Days</dt><dd>{{ selected_doctor.available_days or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Available Time</dt><dd>{{ selected_doctor.available_time or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Availability</dt><dd><span class="badge badge-{{ 'success' if selected_doctor.availability_label == 'Available' else 'neutral' }}">{{ selected_doctor.availability_label }}</span></dd></div>
+        </dl>
+    </div>
+    <div class="card-header" style="border-top: 1px solid var(--border-light);">
+        <h3>Assigned Appointments / Tokens</h3>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Token</th><th>Patient</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for a in assigned_appointments %}
+                <tr>
+                    <td class="id-pill">{{ a.token_label }}</td>
+                    <td>{{ a.patient_name }} ({{ a.patient_id }})</td>
+                    <td>{{ a.created_at.strftime('%d %b %Y, %I:%M %p') if a.created_at else '—' }}</td>
+                    <td><span class="badge badge-{{ status_badge_map.get(a.status, 'neutral') }}">{{ a.status_label }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4"><div class="empty-state"><p>No assigned bookings found for this doctor.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<dialog class="admin-modal" id="edit-doctor-modal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Edit Doctor · {{ selected_doctor.doctor_id }}</h2>
+            <button class="icon-btn" type="button" data-close-modal="edit-doctor-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_doctor_edit', doctor_id=selected_doctor.doctor_id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    {% if has_name_col %}
+                    <div class="form-group"><label>Doctor Name</label><input name="doctor_name" class="form-control" value="{{ selected_doctor.doctor_name }}"></div>
+                    {% endif %}
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select name="department_id" class="form-control">
+                            <option value="">Select department</option>
+                            {% for dep in departments %}
+                            <option value="{{ dep.department_id }}" {% if selected_doctor.department_id == dep.department_id %}selected{% endif %}>{{ dep.department_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% for field, label in [('specialization','Specialization'),('qualification','Qualification'),('experience','Experience'),('phone','Phone'),('email','Email'),('consultation_fees','Consultation Fees'),('available_days','Available Days'),('available_time','Available Time')] %}
+                        {% if field in doc_cols %}
+                        <div class="form-group"><label>{{ label }}</label><input name="{{ field }}" class="form-control" value="{{ selected_doctor[field] or '' }}"></div>
+                        {% endif %}
+                    {% endfor %}
+                    {% if has_avail_col %}
+                    <div class="form-group">
+                        <label>Availability</label>
+                        <select name="availability" class="form-control">
+                            <option value="Available" {% if selected_doctor.availability_label == 'Available' %}selected{% endif %}>Available</option>
+                            <option value="On Leave" {% if selected_doctor.availability_label == 'On Leave' %}selected{% endif %}>On Leave</option>
+                            <option value="Unavailable" {% if selected_doctor.availability_label == 'Unavailable' %}selected{% endif %}>Unavailable</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                    {% if has_status_col %}
+                    <div class="form-group">
+                        <label>Account Status</label>
+                        <select name="status" class="form-control">
+                            <option value="Active" {% if selected_doctor.status_label == 'Active' %}selected{% endif %}>Active</option>
+                            <option value="Inactive" {% if selected_doctor.status_label == 'Inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="edit-doctor-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endif %}
+
+<section class="card">
+    <form class="filter-bar" method="get" action="{{ url_for('admin_doctors') }}">
+        <div class="search-input-wrap">
+            <svg class="icon"><use href="#lucide-search"></use></svg>
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Doctor Name, ID or Specialization" data-table-search="#doctors-tbody">
+        </div>
+        <select class="form-control" name="department">
+            <option value="">All Departments</option>
+            {% for dep in departments %}
+            <option value="{{ dep.department_id }}" {% if dept_filter == (dep.department_id|string) %}selected{% endif %}>{{ dep.department_name }}</option>
+            {% endfor %}
+        </select>
+        <select class="form-control" name="availability">
+            <option value="">All Availability</option>
+            <option value="available" {% if avail_filter == 'available' %}selected{% endif %}>Available</option>
+            <option value="on leave" {% if avail_filter == 'on leave' %}selected{% endif %}>On Leave</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a class="btn btn-outline" href="{{ url_for('admin_doctors') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Doctor ID</th>
+                    <th>Doctor Name</th>
+                    <th>Specialization</th>
+                    <th>Department</th>
+                    <th>Contact</th>
+                    <th>Availability</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="doctors-tbody">
+                {% for doc in doctors %}
+                <tr data-search-row>
+                    <td>
+                        <span class="table-avatar">
+                            {% if doc.profile_photo %}<img src="{{ doc.profile_photo }}" alt="">{% else %}{{ doc.doctor_name[:2]|upper }}{% endif %}
+                        </span>
+                    </td>
+                    <td class="id-pill">{{ doc.doctor_id }}</td>
+                    <td><strong>{{ doc.doctor_name }}</strong></td>
+                    <td>{{ doc.specialization or '—' }}</td>
+                    <td>{{ doc.department_name or '—' }}</td>
+                    <td>{{ doc.phone or doc.email or '—' }}</td>
+                    <td><span class="badge badge-{{ 'success' if doc.availability_label == 'Available' else 'neutral' }}">{{ doc.availability_label }}</span></td>
+                    <td><span class="badge badge-{{ 'success' if doc.status_label == 'Active' else 'danger' }}">{{ doc.status_label }}</span></td>
+                    <td>
+                        <div class="action-group">
+                            <a class="icon-action" title="View Profile" href="{{ url_for('admin_doctors', doctor=doc.doctor_id) }}"><svg class="icon icon-sm"><use href="#lucide-eye"></use></svg></a>
+                            <button class="icon-action danger" type="button" title="Delete Doctor"
+                                data-confirm-action="{{ url_for('admin_doctor_delete', doctor_id=doc.doctor_id) }}"
+                                data-confirm-title="Delete Doctor"
+                                data-confirm-message="Delete doctor {{ doc.doctor_name }} ({{ doc.doctor_id }})?"
+                                data-confirm-label="Delete"><svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg></button>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-stethoscope"></use></svg></div><h3>No doctor records found</h3><p>Add a doctor or verify MySQL connectivity.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Add Doctor Modal -->
+<dialog class="admin-modal" id="add-doctor-modal" aria-labelledby="add-doctor-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="add-doctor-title">Add New Doctor</h2>
+            <button class="icon-btn" type="button" data-close-modal="add-doctor-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_doctor_add') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                {% if not doc_cols %}
+                <div class="alert alert-warning"><svg class="icon icon-sm"><use href="#lucide-info"></use></svg><span>Connect MySQL to detect which optional doctor columns are present in the live schema.</span></div>
+                {% endif %}
+                <div class="form-grid">
+                    <div class="form-group"><label>Doctor ID</label><input name="doctor_id" class="form-control" maxlength="20" placeholder="Auto-generated (DOC###)"></div>
+                    <div class="form-group"><label>Doctor Name</label><input name="doctor_name" class="form-control" maxlength="100" placeholder="Dr. Full Name"></div>
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select name="department_id" class="form-control">
+                            <option value="">Select department</option>
+                            {% for dep in departments %}
+                            <option value="{{ dep.department_id }}">{{ dep.department_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Initial Password <span class="req">*</span></label><input name="password" type="password" class="form-control" minlength="6" required placeholder="Min. 6 characters"></div>
+                    <div class="form-group"><label>Specialization</label><input name="specialization" class="form-control" placeholder="e.g. Cardiology"></div>
+                    <div class="form-group"><label>Qualification</label><input name="qualification" class="form-control" placeholder="e.g. MBBS, MD"></div>
+                    <div class="form-group"><label>Phone Number</label><input name="phone" type="tel" class="form-control" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile"></div>
+                    <div class="form-group"><label>Email</label><input name="email" type="email" class="form-control" placeholder="doctor@anukrama.org"></div>
+                    <div class="form-group"><label>Experience</label><input name="experience" class="form-control" placeholder="e.g. 8 years"></div>
+                    <div class="form-group"><label>Consultation Fees</label><input name="consultation_fees" class="form-control" placeholder="e.g. 500"></div>
+                    <div class="form-group"><label>Available Days</label><input name="available_days" class="form-control" placeholder="Mon - Sat"></div>
+                    <div class="form-group"><label>Available Time</label><input name="available_time" class="form-control" placeholder="09:00 AM - 05:00 PM"></div>
+                </div>
+                <p class="form-hint" style="margin-top:10px;">Only columns existing in your current MySQL <code>doctors</code> table are saved; no schema changes are performed automatically.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="add-doctor-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Add Doctor</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+if (window.location.hash === "#add") {
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.anukramaOpenModal) window.anukramaOpenModal("add-doctor-modal");
+    });
+}
+</script>
+{% endblock %}
