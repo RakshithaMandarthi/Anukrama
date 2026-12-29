@@ -34,7 +34,7 @@
         <div>
             <p class="page-eyebrow">DEPARTMENT DETAILS</p>
             <h2>{{ selected_department.department_name }}</h2>
-            <p>ID #{{ selected_department.department_id }} · {{ selected_department.description or 'No description provided' }}</p>
+            <p>ID #{{ selected_department.department_id }}</p>
         </div>
         <div class="page-actions">
             <button class="btn btn-primary btn-sm" type="button" data-open-modal="edit-dept-modal"><svg class="icon icon-sm"><use href="#lucide-pencil"></use></svg><span>Edit</span></button>
@@ -49,31 +49,10 @@
     <div class="card-body">
         <dl class="detail-grid">
             <div class="detail-item"><dt>Department ID</dt><dd>{{ selected_department.department_id }}</dd></div>
-            <div class="detail-item"><dt>Assigned Doctors</dt><dd>{{ selected_department.doctor_count }}</dd></div>
             <div class="detail-item"><dt>Registered Patients</dt><dd>{{ selected_department.patient_count }}</dd></div>
             <div class="detail-item"><dt>Total Bookings</dt><dd>{{ selected_department.appointment_count }}</dd></div>
             <div class="detail-item"><dt>Status</dt><dd><span class="badge badge-{{ 'success' if selected_department.status_label == 'Active' else 'neutral' }}">{{ selected_department.status_label }}</span></dd></div>
         </dl>
-    </div>
-    <div class="card-header" style="border-top: 1px solid var(--border-light);">
-        <h3>Assigned Doctors</h3>
-    </div>
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead><tr><th>Doctor ID</th><th>Name</th><th>Availability</th><th>Action</th></tr></thead>
-            <tbody>
-                {% for d in dept_doctors %}
-                <tr>
-                    <td class="id-pill">{{ d.doctor_id }}</td>
-                    <td><strong>{{ d.doctor_name }}</strong></td>
-                    <td><span class="badge badge-{{ 'success' if d.availability_label == 'Available' else 'neutral' }}">{{ d.availability_label }}</span></td>
-                    <td><a class="btn btn-outline btn-sm" href="{{ url_for('admin_doctors', doctor=d.doctor_id) }}">View Doctor</a></td>
-                </tr>
-                {% else %}
-                <tr><td colspan="4"><div class="empty-state"><p>No doctors assigned to this department.</p></div></td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </section>
 
@@ -88,7 +67,6 @@
             <div class="modal-body">
                 <div class="form-grid">
                     <div class="form-group form-group-full"><label>Department Name <span class="req">*</span></label><input name="department_name" class="form-control" maxlength="100" required value="{{ selected_department.department_name }}"></div>
-                    {% if 'description' in dept_cols %}<div class="form-group form-group-full"><label>Description</label><textarea name="description" class="form-control">{{ selected_department.description or '' }}</textarea></div>{% endif %}
                     {% if 'status' in dept_cols or 'is_active' in dept_cols %}
                     <div class="form-group"><label>Status</label><select name="status" class="form-control"><option {% if selected_department.status_label == 'Active' %}selected{% endif %}>Active</option><option {% if selected_department.status_label == 'Inactive' %}selected{% endif %}>Inactive</option></select></div>
                     {% endif %}
@@ -119,8 +97,6 @@
                 <tr>
                     <th>Department ID</th>
                     <th>Department Name</th>
-                    <th>Description</th>
-                    <th>Doctors</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -130,12 +106,9 @@
                 <tr data-search-row>
                     <td class="id-pill">{{ dept.department_id }}</td>
                     <td><strong>{{ dept.department_name }}</strong></td>
-                    <td>{{ dept.description or '—' }}</td>
-                    <td>{{ dept.doctor_count }}</td>
                     <td><span class="badge badge-{{ 'success' if dept.status_label == 'Active' else 'neutral' }}">{{ dept.status_label }}</span></td>
                     <td>
                         <div class="action-group">
-                            <a class="icon-action" title="View Department" href="{{ url_for('admin_departments', department=dept.department_id) }}"><svg class="icon icon-sm"><use href="#lucide-eye"></use></svg></a>
                             <button class="icon-action danger" type="button" title="Delete Department"
                                 data-confirm-action="{{ url_for('admin_department_delete', department_id=dept.department_id) }}"
                                 data-confirm-title="Delete Department"
@@ -145,7 +118,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-building-2"></use></svg></div><h3>No departments found</h3><p>Add a department or verify MySQL connectivity.</p></div></td></tr>
+                <tr><td colspan="4"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-building-2"></use></svg></div><h3>No departments found</h3><p>Add a department or verify MySQL connectivity.</p></div></td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -163,7 +136,6 @@
             <div class="modal-body">
                 <div class="form-grid">
                     <div class="form-group form-group-full"><label>Department Name <span class="req">*</span></label><input name="department_name" class="form-control" maxlength="100" required placeholder="e.g. Cardiology"></div>
-                    <div class="form-group form-group-full"><label>Description</label><textarea name="description" class="form-control" placeholder="Brief description of services"></textarea></div>
                     <div class="form-group"><label>Icon Key</label><input name="icon" class="form-control" placeholder="Optional icon identifier"></div>
                     <div class="form-group"><label>Status</label><select name="status" class="form-control"><option>Active</option><option>Inactive</option></select></div>
                 </div>

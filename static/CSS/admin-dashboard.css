@@ -55,6 +55,12 @@ img { max-width: 100%; display: block; }
 /* ==================== LAYOUT ==================== */
 .admin-app { min-height: 100vh; display: flex; }
 
+.admin-content {
+    background:
+        linear-gradient(rgba(232, 243, 255, 0.88), rgba(232, 243, 255, 0.88)),
+        url("../images/hospital.jpeg") center / cover fixed;
+}
+
 .admin-sidebar {
     position: fixed; top: 0; left: 0; bottom: 0; z-index: 40;
     width: var(--sidebar-w);
@@ -73,19 +79,20 @@ img { max-width: 100%; display: block; }
 }
 .sidebar-brand-link { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
 .sidebar-logo-wrap {
-    width: 42px; height: 42px; flex: 0 0 42px;
+    width: 54px; height: 54px; flex: 0 0 54px;
     border-radius: 10px; background: #fff; padding: 2px;
     overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
-.sidebar-logo-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.sidebar-logo-wrap img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .sidebar-brand-text { display: grid; gap: 2px; min-width: 0; }
 .sidebar-brand-text strong {
     font: 800 15px/1.15 "Manrope", sans-serif;
     letter-spacing: 0.04em; color: #fff; white-space: nowrap;
 }
 .sidebar-brand-text small {
-    font-size: 9.5px; line-height: 1.25; color: #b8cceb;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 145px;
+    font-size: 10px; line-height: 1.25; color: #b8cceb;
+    white-space: normal;
 }
 
 .sidebar-collapse-btn {

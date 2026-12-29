@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/admin-dashboard.css') }}">
     {% block extra_css %}{% endblock %}
 </head>
-<body class="admin-app" data-active-page="{{ active_page|default('dashboard') }}">
+<body class="admin-app {% block body_class %}{% endblock %}" data-active-page="{{ active_page|default('dashboard') }}">
     <!-- Inline Lucide-style SVG icon library (zero external dependencies) -->
     <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="lucide-layout-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
@@ -65,7 +65,7 @@
                 </span>
                 <span class="sidebar-brand-text">
                     <strong>ANUKRAMA</strong>
-                    <small>Command the Flow, Coordinate the Care</small>
+                    <small>{% block sidebar_tagline %}Time Aligned, Care Redefined{% endblock %}</small>
                 </span>
             </a>
             <button class="sidebar-collapse-btn" type="button" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar">
@@ -79,9 +79,9 @@
                 <svg class="icon"><use href="#lucide-layout-dashboard"></use></svg>
                 <span class="nav-label">Dashboard</span>
             </a>
-            <a class="nav-link{% if active_page == 'patients' %} is-active{% endif %}" href="{{ url_for('admin_patients') }}" title="Manage Patients">
+            <a class="nav-link{% if active_page == 'patients' %} is-active{% endif %}" href="{{ url_for('admin_patients') }}" title="View Patients">
                 <svg class="icon"><use href="#lucide-users"></use></svg>
-                <span class="nav-label">Manage Patients</span>
+                <span class="nav-label">View Patients</span>
             </a>
             <a class="nav-link{% if active_page == 'doctors' %} is-active{% endif %}" href="{{ url_for('admin_doctors') }}" title="Manage Doctors">
                 <svg class="icon"><use href="#lucide-stethoscope"></use></svg>
@@ -94,10 +94,6 @@
             <a class="nav-link{% if active_page == 'departments' %} is-active{% endif %}" href="{{ url_for('admin_departments') }}" title="Departments">
                 <svg class="icon"><use href="#lucide-building-2"></use></svg>
                 <span class="nav-label">Departments</span>
-            </a>
-            <a class="nav-link{% if active_page == 'appointments' %} is-active{% endif %}" href="{{ url_for('admin_appointments') }}" title="Appointments">
-                <svg class="icon"><use href="#lucide-calendar-check"></use></svg>
-                <span class="nav-label">Appointments</span>
             </a>
             <a class="nav-link{% if active_page == 'queue' %} is-active{% endif %}" href="{{ url_for('admin_queue_monitor') }}" title="Queue Monitor">
                 <svg class="icon"><use href="#lucide-activity"></use></svg>

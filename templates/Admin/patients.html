@@ -1,12 +1,12 @@
 {% extends "Admin/base.html" %}
-{% block title %}Manage Patients{% endblock %}
-{% block breadcrumb %}Manage Patients{% endblock %}
+{% block title %}View Patients{% endblock %}
+{% block breadcrumb %}View Patients{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
         <p class="page-eyebrow">PATIENT MANAGEMENT</p>
-        <h1>MANAGE PATIENTS</h1>
+        <h1>VIEW PATIENTS</h1>
         <p class="page-subtitle">View and manage registered patient records.</p>
     </div>
     <div class="page-actions">
@@ -183,19 +183,12 @@
             <svg class="icon"><use href="#lucide-search"></use></svg>
             <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Patient Name, ID or Phone" data-table-search="#patients-tbody">
         </div>
-        <select class="form-control" name="gender" aria-label="Filter by gender">
-            <option value="">All Genders</option>
-            <option value="Male" {% if gender == 'Male' %}selected{% endif %}>Male</option>
-            <option value="Female" {% if gender == 'Female' %}selected{% endif %}>Female</option>
-            <option value="Other" {% if gender == 'Other' %}selected{% endif %}>Other</option>
-        </select>
         <select class="form-control" name="department" aria-label="Filter by department">
             <option value="">All Departments</option>
             {% for d in departments %}
             <option value="{{ d.department_id }}" {% if dept_filter == (d.department_id|string) %}selected{% endif %}>{{ d.department_name }}</option>
             {% endfor %}
         </select>
-        <input class="form-control" style="width:auto;" type="date" name="reg_date" value="{{ reg_date }}" aria-label="Filter by registration date">
         <button class="btn btn-primary" type="submit">Apply</button>
         <a class="btn btn-outline" href="{{ url_for('admin_patients') }}">Reset</a>
     </form>

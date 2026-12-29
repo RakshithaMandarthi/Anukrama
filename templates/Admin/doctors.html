@@ -17,7 +17,7 @@
     </div>
 </div>
 
-<section class="stats-grid" aria-label="Doctor statistics">
+<section class="stats-grid stats-grid-3" aria-label="Doctor statistics">
     <article class="stat-card">
         <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-stethoscope"></use></svg></span>
         <div class="stat-meta"><span>Total Doctors</span><strong>{{ stats.total }}</strong></div>
@@ -29,10 +29,6 @@
     <article class="stat-card">
         <span class="stat-icon orange"><svg class="icon icon-lg"><use href="#lucide-clock"></use></svg></span>
         <div class="stat-meta"><span>On Leave</span><strong>{{ stats.on_leave if has_avail_col else '—' }}</strong>{% if not has_avail_col %}<small>Not tracked in schema</small>{% endif %}</div>
-    </article>
-    <article class="stat-card">
-        <span class="stat-icon royal"><svg class="icon icon-lg"><use href="#lucide-activity"></use></svg></span>
-        <div class="stat-meta"><span>In Consultation</span><strong>{{ stats.in_consultation }}</strong><small>Active today</small></div>
     </article>
 </section>
 

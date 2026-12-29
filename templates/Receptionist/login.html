@@ -9,20 +9,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/receptionist-login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
 </head>
 <body class="receptionist-login-page">
-    <header class="login-brand" aria-label="ANUKRAMA">
-        <span class="login-brand-icon">
-            <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="" width="110" height="73">
-        </span>
-        <div class="login-brand-copy">
-            <strong>ANUKRAMA</strong>
-            <span>Care Coordinate, Time optimized</span>
-        </div>
-    </header>
-
     <main class="login-main">
         <section class="login-card" aria-labelledby="login-title">
+            <div class="login-card-logo">{% include "_branding.html" %}</div>
             <div class="login-heading">
                 <span class="receptionist-icon" aria-hidden="true">
                     <svg viewBox="0 0 48 48">

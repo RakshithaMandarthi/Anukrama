@@ -1,19 +1,31 @@
 {% extends "Admin/base.html" %}
 {% block title %}Admin Dashboard{% endblock %}
 {% block breadcrumb %}Dashboard{% endblock %}
+{% block body_class %}admin-dashboard-page{% endblock %}
+{% block sidebar_tagline %}Time Aligned, Care Redefined{% endblock %}
+{% block extra_css %}
+<style>
+.admin-dashboard-page .welcome-copy .welcome-tagline {
+    margin: 0 0 10px;
+    color: #1b5fad;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.admin-dashboard-page .welcome-copy > p:not(.welcome-tagline) {
+    margin: 0 0 16px;
+}
+.admin-dashboard-page .quick-actions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
         <p class="page-eyebrow">OVERVIEW</p>
         <h1>ADMIN DASHBOARD</h1>
-        <p class="page-subtitle">Welcome back, Administrator. Manage your hospital system efficiently.</p>
-    </div>
-    <div class="page-actions">
-        <a class="btn btn-outline" href="{{ url_for('admin_dashboard', period=period) }}">
-            <svg class="icon icon-sm"><use href="#lucide-refresh-cw"></use></svg>
-            <span>Refresh</span>
-        </a>
     </div>
 </div>
 
@@ -21,8 +33,8 @@
 <section class="welcome-banner" aria-label="Welcome banner">
     <div class="welcome-copy">
         <p class="page-eyebrow">ANUKRAMA HOSPITAL MANAGEMENT</p>
-        <h2>Welcome back, {{ admin_display_name or 'Administrator' }}!</h2>
-        <p>Monitor live patient flow, coordinate departments, manage doctors and staff, and oversee hospital bookings from one unified workspace.</p>
+        <h2>Welcome Back, {{ admin_display_name or 'Administrator' }}</h2>
+        <p class="welcome-tagline">Command the Flow, Coordinate the Care</p>
         <div class="quick-actions-grid">
             <a class="quick-action-tile" href="{{ url_for('admin_doctors') }}#add">
                 <span class="qa-icon"><svg class="icon icon-sm"><use href="#lucide-stethoscope"></use></svg></span>
@@ -32,38 +44,16 @@
                 <span class="qa-icon royal"><svg class="icon icon-sm"><use href="#lucide-building-2"></use></svg></span>
                 <span>Add Department</span>
             </a>
-            <a class="quick-action-tile" href="{{ url_for('admin_appointments') }}">
-                <span class="qa-icon"><svg class="icon icon-sm"><use href="#lucide-calendar-check"></use></svg></span>
-                <span>View Appointments</span>
+            <a class="quick-action-tile" href="{{ url_for('admin_receptionists') }}">
+                <span class="qa-icon royal"><svg class="icon icon-sm"><use href="#lucide-user-check"></use></svg></span>
+                <span>Add Receptionist</span>
             </a>
         </div>
     </div>
-    <div class="welcome-illustration" aria-hidden="true">
-        <svg viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="20" y="34" width="180" height="106" rx="14" fill="#FFFFFF" stroke="#C6DAF6" stroke-width="2"/>
-            <rect x="74" y="14" width="72" height="126" rx="10" fill="#123568"/>
-            <rect x="98" y="28" width="24" height="8" rx="4" fill="#FFFFFF"/>
-            <rect x="106" y="20" width="8" height="24" rx="4" fill="#FFFFFF"/>
-            <rect x="86" y="56" width="18" height="14" rx="3" fill="#4A90E2"/>
-            <rect x="116" y="56" width="18" height="14" rx="3" fill="#4A90E2"/>
-            <rect x="86" y="78" width="18" height="14" rx="3" fill="#4A90E2"/>
-            <rect x="116" y="78" width="18" height="14" rx="3" fill="#4A90E2"/>
-            <rect x="98" y="108" width="24" height="32" rx="4" fill="#DCEAFF"/>
-            <rect x="34" y="58" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <rect x="34" y="78" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <rect x="34" y="98" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <rect x="158" y="58" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <rect x="158" y="78" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <rect x="158" y="98" width="28" height="12" rx="3" fill="#E6F0FD"/>
-            <path d="M28 140H192" stroke="#123568" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="176" cy="24" r="10" fill="#2476D2" fill-opacity="0.18"/>
-            <path d="M171 24L174.5 27.5L181 20.5" stroke="#2476D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-    </div>
 </section>
 
-<!-- 4 Key Statistics Cards -->
-<section class="stats-grid" aria-label="Hospital statistics">
+<!-- 3 Key Statistics Cards -->
+<section class="stats-grid stats-grid-3" aria-label="Hospital statistics">
     <article class="stat-card">
         <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-users"></use></svg></span>
         <div class="stat-meta">
@@ -81,14 +71,6 @@
         </div>
     </article>
     <article class="stat-card">
-        <span class="stat-icon green"><svg class="icon icon-lg"><use href="#lucide-calendar-check"></use></svg></span>
-        <div class="stat-meta">
-            <span>Total Bookings</span>
-            <strong>{{ stats.total_bookings }}</strong>
-            <small>All queue/appointment records</small>
-        </div>
-    </article>
-    <article class="stat-card">
         <span class="stat-icon orange"><svg class="icon icon-lg"><use href="#lucide-clock"></use></svg></span>
         <div class="stat-meta">
             <span>Waiting Patients</span>
@@ -98,183 +80,4 @@
     </article>
 </section>
 
-<!-- Analytics + Today's Summary -->
-<div class="grid-main-side">
-    <section class="card">
-        <div class="card-header">
-            <div>
-                <h2>Appointment Analytics</h2>
-                <p>Daily booking trends from database records.</p>
-            </div>
-            <div class="chart-filters" role="tablist" aria-label="Chart period filter">
-                <a class="chart-tab{% if period == 'weekly' %} is-active{% endif %}" href="{{ url_for('admin_dashboard', period='weekly') }}">Weekly</a>
-                <a class="chart-tab{% if period == 'monthly' %} is-active{% endif %}" href="{{ url_for('admin_dashboard', period='monthly') }}">Monthly</a>
-                <a class="chart-tab{% if period == 'yearly' %} is-active{% endif %}" href="{{ url_for('admin_dashboard', period='yearly') }}">Yearly</a>
-            </div>
-        </div>
-        <div class="card-body">
-            {% if analytics %}
-                <div class="bar-chart" role="img" aria-label="Appointment bar chart">
-                    {% for bar in analytics %}
-                        <div class="bar-col" title="{{ bar.label }}: {{ bar.count }} bookings">
-                            <span class="bar-val">{{ bar.count }}</span>
-                            <div class="bar-fill" style="height: {{ bar.pct if bar.pct > 0 else 2 }}%;"></div>
-                        </div>
-                    {% endfor %}
-                </div>
-                <div class="bar-labels">
-                    {% for bar in analytics %}
-                        <span>{{ bar.label }}</span>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="empty-state">
-                    <div class="empty-icon"><svg class="icon"><use href="#lucide-calendar-check"></use></svg></div>
-                    <h3>No booking trend data yet</h3>
-                    <p>Real booking statistics will appear here once database records are available.</p>
-                </div>
-            {% endif %}
-        </div>
-    </section>
-
-    <section class="card">
-        <div class="card-header">
-            <div>
-                <h2>Today's Summary</h2>
-                <p>Live appointment and waiting queue overview.</p>
-            </div>
-            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_queue_monitor') }}">Queue Monitor</a>
-        </div>
-        <ul class="mini-list">
-            <li><span><strong>Total Today</strong><small>Bookings created today</small></span><span class="badge badge-navy">{{ today_summary.total }}</span></li>
-            <li><span><strong>Waiting Queue</strong><small>Patients waiting for turn</small></span><span class="badge badge-warning">{{ today_summary.waiting }}</span></li>
-            <li><span><strong>In Progress</strong><small>Called or in consultation</small></span><span class="badge badge-info">{{ today_summary.in_progress }}</span></li>
-            <li><span><strong>Completed</strong><small>Consultations finished</small></span><span class="badge badge-success">{{ today_summary.completed }}</span></li>
-            <li><span><strong>Cancelled</strong><small>Cancelled today</small></span><span class="badge badge-danger">{{ today_summary.cancelled }}</span></li>
-        </ul>
-    </section>
-</div>
-
-<!-- Department Overview Table -->
-<section class="card">
-    <div class="card-header">
-        <div>
-            <h2>Department Overview</h2>
-            <p>Doctor and patient distribution across hospital departments.</p>
-        </div>
-        <a class="btn btn-primary btn-sm" href="{{ url_for('admin_departments') }}">Manage Departments</a>
-    </div>
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Department Name</th>
-                    <th>Number of Doctors</th>
-                    <th>Number of Patients</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for dept in departments %}
-                <tr>
-                    <td><strong>{{ dept.department_name }}</strong></td>
-                    <td>{{ dept.doctor_count }}</td>
-                    <td>{{ dept.patient_count }}</td>
-                    <td>
-                        <span class="badge badge-{{ 'success' if dept.status_label == 'Active' else 'neutral' }}">{{ dept.status_label }}</span>
-                    </td>
-                    <td>
-                        <a class="btn btn-outline btn-sm" href="{{ url_for('admin_departments', department=dept.department_id) }}">
-                            <svg class="icon icon-sm"><use href="#lucide-eye"></use></svg>
-                            <span>View</span>
-                        </a>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5">
-                        <div class="empty-state">
-                            <p>No department records available.</p>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<!-- Recent Activity Row -->
-<div class="grid-2">
-    <section class="card">
-        <div class="card-header">
-            <div>
-                <h2>Recent Appointments</h2>
-                <p>Latest bookings from the queue.</p>
-            </div>
-            <a class="link-btn" href="{{ url_for('admin_appointments') }}">View all</a>
-        </div>
-        <ul class="mini-list">
-            {% for appt in recent_appointments %}
-            <li>
-                <div>
-                    <strong>{{ appt.patient_name }}</strong>
-                    <small>{{ appt.token_label }} · {{ appt.department_name }} · {{ appt.doctor_name }}</small>
-                </div>
-                <span class="badge badge-{{ status_badge_map.get(appt.status, 'neutral') }}">{{ appt.status_label }}</span>
-            </li>
-            {% else %}
-            <li><span class="page-subtitle">No recent appointments available.</span></li>
-            {% endfor %}
-        </ul>
-    </section>
-
-    <section class="card">
-        <div class="card-header">
-            <div>
-                <h2>Recently Registered Patients</h2>
-                <p>Newest patient accounts.</p>
-            </div>
-            <a class="link-btn" href="{{ url_for('admin_patients') }}">View all</a>
-        </div>
-        <ul class="mini-list">
-            {% for pat in recent_patients %}
-            <li>
-                <div>
-                    <strong>{{ pat.full_name }}</strong>
-                    <small><span class="id-pill">{{ pat.patient_id }}</span> · {{ pat.phone or '—' }}</small>
-                </div>
-                <a class="btn btn-outline btn-sm" href="{{ url_for('admin_patients', patient=pat.patient_id) }}">View</a>
-            </li>
-            {% else %}
-            <li><span class="page-subtitle">No patient records available.</span></li>
-            {% endfor %}
-        </ul>
-    </section>
-</div>
-
-<!-- Recent Notifications -->
-<section class="card">
-    <div class="card-header">
-        <div>
-            <h2>Recent Notifications</h2>
-            <p>Latest system events generated from actual records.</p>
-        </div>
-        <a class="link-btn" href="{{ url_for('admin_notifications') }}">View history</a>
-    </div>
-    <ul class="mini-list">
-        {% for notif in recent_notifications %}
-        <li>
-            <div>
-                <strong>{{ notif.title }}</strong>
-                <small>{{ notif.message }}</small>
-            </div>
-            <small>{{ notif.timestamp }}</small>
-        </li>
-        {% else %}
-        <li><span class="page-subtitle">No recent system notifications available.</span></li>
-        {% endfor %}
-    </ul>
-</section>
 {% endblock %}

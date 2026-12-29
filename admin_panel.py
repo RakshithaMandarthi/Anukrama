@@ -576,6 +576,7 @@ def register_admin_routes(app, get_db_connection, role_required):
         recent_patients = []
         recent_notifications = []
         analytics = []
+        header_info = {}
         try:
             if cursor is not None:
                 if _table_exists(cursor, "patients"):
@@ -658,6 +659,7 @@ def register_admin_routes(app, get_db_connection, role_required):
 
                 analytics = _build_analytics(cursor, period)
                 recent_notifications = _fetch_notifications(cursor, limit=6)
+                header_info = _get_admin_header_info(cursor)
         except mysql.connector.Error:
             app.logger.exception("Admin dashboard query failed.")
             db_err = "Dashboard records could not be loaded from the database."
@@ -669,8 +671,9 @@ def register_admin_routes(app, get_db_connection, role_required):
             "dashboard",
             cursor=None,
             db_error=db_err,
-            admin_id=session.get("profile_id"),
-            admin_display_name=session.get("admin_name") or session.get("profile_id") or "Administrator",
+            admin_id=header_info.get("admin_id") or session.get("profile_id"),
+            admin_display_name=header_info.get("admin_display_name") or session.get("profile_id") or "Administrator",
+            admin_profile_photo=header_info.get("admin_profile_photo"),
             stats=stats,
             today_summary=today_summary,
             departments=departments,
