@@ -39,6 +39,29 @@ body.receptionist-login-page {
     background: linear-gradient(125deg, rgba(20, 66, 112, .38), rgba(65, 112, 166, .22) 55%, rgba(24, 57, 113, .34));
 }
 
+.login-back-home {
+    position: fixed;
+    top: auto;
+    bottom: 24px;
+    left: 24px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 17px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 999px;
+    color: #123773;
+    background: rgba(255, 255, 255, .84);
+    box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
+    font-size: 13px;
+    font-weight: 700;
+    transition: background-color .2s ease, transform .2s ease;
+}
+
+.login-back-home:hover { transform: translateY(-1px); background: #fff; }
+.login-back-home svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 .login-brand {
     position: absolute;
     z-index: 1;
@@ -210,6 +233,10 @@ body.receptionist-login-page {
     .login-heading h1 { font-size: clamp(28px, 8vw, 34px); }
     .login-form { gap: 17px; margin-top: 25px; }
     .login-footer { padding-top: 30px; }
+}
+
+@media (max-width: 760px) {
+    .login-back-home { top: auto; bottom: 14px; left: 14px; padding: 10px 17px; font-size: 12px; }
 }
 
 @media (max-height: 700px) and (min-width: 541px) {

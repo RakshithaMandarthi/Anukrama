@@ -13,7 +13,7 @@
     isolation: isolate;
     background-color: #dcecff;
     background-image:
-        linear-gradient(145deg, rgba(226, 239, 255, .2), rgba(226, 239, 255, .12)),
+        linear-gradient(145deg, rgba(238, 247, 255, .4), rgba(228, 241, 255, .3)),
         url("../images/hospital.jpeg");
     background-size: cover;
     background-position: center center;
@@ -113,6 +113,29 @@
     text-shadow: 0 1px 5px rgba(10, 39, 77, .7);
 }
 
+.login-back-home {
+    position: fixed;
+    top: auto;
+    bottom: 24px;
+    left: 24px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 17px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 999px;
+    color: #123773;
+    background: rgba(255, 255, 255, .84);
+    box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
+    font-size: 13px;
+    font-weight: 700;
+    transition: background-color .2s ease, transform .2s ease;
+}
+
+.login-back-home:hover { transform: translateY(-1px); background: #fff; }
+.login-back-home svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 @media (max-width: 760px) {
     .admin-login-shell .doctor-aside {
         display: block;
@@ -127,10 +150,6 @@
         display: none;
     }
 
-    .admin-login-shell .back-light {
-        display: none;
-    }
-
     .admin-login-shell .auth-main {
         min-height: 100vh;
         min-height: 100svh;
@@ -141,14 +160,5 @@
         padding: 28px clamp(22px, 6vw, 32px);
     }
 
-    .admin-login-shell .back-mobile {
-        display: inline-flex;
-        margin-top: 18px;
-        padding: 10px 17px;
-        border: 1px solid rgba(255, 255, 255, .9);
-        border-radius: 999px;
-        color: #123773;
-        background: rgba(255, 255, 255, .88);
-        box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
-    }
+    .login-back-home { top: auto; bottom: 14px; left: 14px; padding: 10px 17px; font-size: 12px; }
 }

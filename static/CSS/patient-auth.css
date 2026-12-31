@@ -291,6 +291,25 @@ a { color: inherit; text-decoration: none; }
     to { opacity: 1; transform: translateY(0); }
 }
 
+body.patient-login-page .auth-home {
+    position: fixed;
+    top: auto;
+    bottom: 24px;
+    left: 24px;
+    z-index: 10;
+    padding: 11px 17px;
+    border-color: rgba(255, 255, 255, .85);
+    color: #123773;
+    background: rgba(255, 255, 255, .84);
+    box-shadow: 0 5px 16px rgba(15, 53, 103, .14);
+}
+
+body.patient-login-page .auth-home:hover { background: #fff; }
+
+@media (max-width: 760px) {
+    body.patient-login-page .auth-home { top: auto; bottom: 14px; left: 14px; padding: 10px 17px; font-size: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }

@@ -11,29 +11,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-login.css') }}">
 </head>
-<body>
+<body class="doctor-login-page">
     <main class="auth-shell doctor-shell doctor-login-shell">
-        <section class="auth-aside doctor-aside">
-            <div class="aside-copy">
-                <span class="eyebrow doctor-portal-pill">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>
-                    DOCTOR PORTAL
-                </span>
-                <h1>More focus on care.<br>Less friction in the day.</h1>
-                <p>Every Second Matters, Every Patient Counts.</p>
-            </div>
-            <div class="doctor-art" aria-hidden="true">
-                <span class="medical-cross medical-cross-one">+</span>
-                <span class="medical-cross medical-cross-two">+</span>
-                <div class="doctor-glow"><span class="doctor-cross">+</span></div>
-                <svg class="ecg-line" viewBox="0 0 400 110" preserveAspectRatio="none">
-                    <path d="M0 60h95l14-1 11-15 12 38 17-94 20 111 15-55 12 21 12-14 12 9h170"/>
-                </svg>
-                <span class="wave-line"></span>
-            </div>
-            <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
-        </section>
-
+        <a class="login-back-home" href="{{ url_for('home') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 19-7-7 7-7M3 12h18"/></svg>
+            Back to Home
+        </a>
         <section class="auth-main">
             <div class="auth-card">
                 <div class="login-card-logo">{% include "_branding.html" %}</div>
