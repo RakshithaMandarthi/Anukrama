@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f8fc">
+    <meta name="theme-color" content="#f3f7fd">
     <title>Doctor Dashboard | SMARTCARE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/doctor-dashboard.css') }}">
 </head>
-<body class="doctor-dashboard" data-doctor-id="{{ profile_id }}" data-doctor-default-name="{{ doctor_name or 'Dr. Kiran' }}">
+<body class="doctor-dashboard"
+      data-doctor-id="{{ profile_id }}"
+      data-doctor-default-name="{{ doctor_profile.name or '' }}"
+      data-doctor-qualification="{{ doctor_profile.qualification or '' }}"
+      data-doctor-experience-years="{{ doctor_profile.experience_years if doctor_profile.experience_years is not none else '' }}"
+      data-doctor-department="{{ doctor_profile.department or '' }}"
+      data-doctor-contact-no="{{ doctor_profile.contact_no or '' }}"
+      data-doctor-address="{{ doctor_profile.address or '' }}">
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
         <symbol id="icon-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></symbol>
@@ -31,15 +38,11 @@
         {% set brand_link_endpoint = "doctor_dashboard" %}
         <div class="doctor-brand">{% include "_branding.html" %}</div>
         <div class="doctor-welcome">
-            <strong>Welcome, <span data-doctor-name>{{ doctor_name or "Dr. Kiran" }}</span></strong>
-            <span>Focused care. Better flow.</span>
+            <strong>Welcome, <span data-doctor-name>{{ doctor_name or 'Not provided' }}</span></strong>
+            <span>Every Second Matters, Every Patient Counts.</span>
         </div>
         <div class="header-tools">
             <div class="date-time"><svg class="icon"><use href="#icon-calendar"></use></svg><span data-current-datetime></span></div>
-            <form method="post" action="{{ url_for('logout') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <button class="logout-button" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
-            </form>
         </div>
     </header>
 
@@ -50,16 +53,11 @@
                 <button class="doctor-nav-item is-active" type="button" data-nav="overview"><svg class="icon"><use href="#icon-grid"></use></svg><span>Overview</span></button>
                 <button class="doctor-nav-item" type="button" data-nav="history"><svg class="icon"><use href="#icon-history"></use></svg><span>Consultation History</span></button>
                 <button class="doctor-nav-item" type="button" data-nav="profile"><svg class="icon"><use href="#icon-user"></use></svg><span>My Profile</span></button>
+                <form method="post" action="{{ url_for('logout') }}" class="doctor-logout-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button class="doctor-nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
+                </form>
             </nav>
-            <div class="sidebar-note">
-                <span class="sidebar-note-icon"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span>
-                <strong>Care in sequence</strong>
-                <p>Queue changes are shared with the patient portal on this device.</p>
-            </div>
-            <form method="post" action="{{ url_for('logout') }}" class="doctor-logout-form">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <button class="doctor-nav-item" type="submit"><svg class="icon"><use href="#icon-logout"></use></svg><span>Logout</span></button>
-            </form>
         </aside>
         <main class="doctor-main">
             <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
@@ -116,21 +114,22 @@
             <section class="doctor-page" data-page="profile">
                 <div class="page-heading"><div><p class="eyebrow">ACCOUNT DETAILS</p><h1>My profile</h1><p class="page-subtitle">Manage your professional contact information.</p></div></div>
                 <section class="profile-panel">
-                    <div class="profile-header"><span class="doctor-avatar" data-doctor-initials>DK</span><div><h2 data-doctor-name>{{ doctor_name or "Dr. Kiran" }}</h2><p>Doctor ID · <strong>{{ profile_id }}</strong></p></div><span class="role-pill">Doctor</span></div>
+                    <div class="profile-header"><span class="doctor-avatar" data-doctor-initials>DK</span><div><h2 data-doctor-name>{{ doctor_name or 'Not provided' }}</h2><p>Doctor ID · <strong>{{ profile_id }}</strong></p></div><span class="role-pill">Doctor</span></div>
                     <div class="profile-details" data-profile-details></div>
                     <button class="button button-outline" type="button" data-edit-profile><svg class="icon"><use href="#icon-edit"></use></svg> Edit Profile</button>
-                    <form class="profile-edit-form" data-profile-form hidden>
+                    <form class="profile-edit-form" method="post" action="{{ url_for('doctor_profile_update') }}" data-profile-form hidden>
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                         <div class="profile-fields">
                             <div class="field"><label for="doctor-name">Doctor name</label><input id="doctor-name" name="name" maxlength="100" required></div>
                             <div class="field"><label for="doctor-qualification">Qualification</label><input id="doctor-qualification" name="qualification" maxlength="120" placeholder="e.g. MBBS, MD"></div>
                             <div class="field"><label for="doctor-department">Department</label><input id="doctor-department" name="department" maxlength="100" required></div>
-                            <div class="field"><label for="doctor-phone">Contact number</label><input id="doctor-phone" name="phone" type="tel" pattern="[0-9+() -]{7,20}" maxlength="20" placeholder="Enter phone number"></div>
+                            <div class="field"><label for="doctor-contact-no">Contact number</label><input id="doctor-contact-no" name="contact_no" type="tel" pattern="[0-9+\(\)\- ]{7,20}" maxlength="20" placeholder="Enter contact number"></div>
                             <div class="field field-wide"><label for="doctor-address">Address</label><textarea id="doctor-address" name="address" rows="3" maxlength="250" placeholder="Enter your address"></textarea></div>
                         </div>
                         <div class="profile-form-actions"><button class="button button-outline" type="button" data-cancel-profile>Cancel</button><button class="button button-primary" type="submit">Save Changes</button></div>
                     </form>
                 </section>
-                <p class="profile-note">Profile edits are saved in this browser prototype.</p>
+                <p class="profile-note">Profile edits are saved to your doctor account.</p>
             </section>
             <footer class="doctor-footer"><span>© ANUKRAMA · Smart Hospital Queue Management System</span><span>Care with clarity.</span></footer>
         </main>

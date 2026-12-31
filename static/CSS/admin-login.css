@@ -135,6 +135,8 @@
 
 .login-back-home:hover { transform: translateY(-1px); background: #fff; }
 .login-back-home svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin-login-shell .password-wrap input[type="password"]::-ms-reveal,
+.admin-login-shell .password-wrap input[type="password"]::-ms-clear { display: none; }
 
 @media (max-width: 760px) {
     .admin-login-shell .doctor-aside {

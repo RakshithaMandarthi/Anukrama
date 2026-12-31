@@ -1,15 +1,16 @@
 document.addEventListener("DOMContentLoaded", function () {
     const body = document.body;
     const doctorId = body.dataset.doctorId;
-    const queueDoctorName = body.dataset.doctorDefaultName || "Dr. Kiran";
+    const queueDoctorName = body.dataset.doctorDefaultName || "";
     const queueKey = "anukrama.queue.v1";
-    const profileKey = "anukrama.doctor.profile." + doctorId;
     const initialProfile = {
-        name: queueDoctorName,
-        qualification: "",
-        department: "General Medicine",
-        phone: "",
-        address: ""
+        doctor_id: doctorId || "",
+        name: body.dataset.doctorDefaultName || "",
+        qualification: body.dataset.doctorQualification || "",
+        experience_years: body.dataset.doctorExperienceYears || "",
+        department: body.dataset.doctorDepartment || "",
+        contact_no: body.dataset.doctorContactNo || "",
+        address: body.dataset.doctorAddress || ""
     };
     let profile = initialProfile;
     let queue = [];
@@ -37,6 +38,41 @@ document.addEventListener("DOMContentLoaded", function () {
         ];
     }
 
+    function normalizeProfile(value) {
+        if (!value || typeof value !== "object") {
+            throw new Error("The server returned an invalid doctor profile.");
+        }
+        const fields = [
+            "doctor_id",
+            "name",
+            "qualification",
+            "experience_years",
+            "department",
+            "contact_no",
+            "address"
+        ];
+        fields.forEach(function (field) {
+            if (!Object.prototype.hasOwnProperty.call(value, field)) {
+                throw new Error("The server returned an incomplete doctor profile.");
+            }
+            if (value[field] !== null && typeof value[field] !== "string" && typeof value[field] !== "number") {
+                throw new Error("The server returned an invalid doctor profile.");
+            }
+        });
+        if (String(value.doctor_id) !== String(doctorId)) {
+            throw new Error("The server returned a profile for a different doctor.");
+        }
+        return {
+            doctor_id: String(value.doctor_id),
+            name: value.name === null ? "" : String(value.name),
+            qualification: value.qualification === null ? "" : String(value.qualification),
+            experience_years: value.experience_years == null ? "" : String(value.experience_years),
+            department: value.department === null ? "" : String(value.department),
+            contact_no: value.contact_no == null ? "" : String(value.contact_no),
+            address: value.address === null ? "" : String(value.address)
+        };
+    }
+
     function showToast(message, isError) {
         const region = document.querySelector("[data-toast-region]");
         if (!region) return;
@@ -62,14 +98,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error("Saved queue data has an invalid format.");
             }
             if (storedQueue === null) window.localStorage.setItem(queueKey, JSON.stringify(queue));
-            const storedProfile = window.localStorage.getItem(profileKey);
-            if (storedProfile !== null) {
-                const parsedProfile = JSON.parse(storedProfile);
-                if (!parsedProfile || typeof parsedProfile.name !== "string") {
-                    throw new Error("Saved doctor profile has an invalid format.");
-                }
-                profile = Object.assign({}, initialProfile, parsedProfile);
-            }
         } catch (error) {
             storageReady = false;
             queue = [];
@@ -85,18 +113,6 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (error) {
             storageReady = false;
             showToast("The queue change could not be saved in this browser. Check storage settings and try again.", true);
-            return false;
-        }
-    }
-
-    function saveProfile() {
-        if (!storageReady) return false;
-        try {
-            window.localStorage.setItem(profileKey, JSON.stringify(profile));
-            return true;
-        } catch (error) {
-            storageReady = false;
-            showToast("Profile changes could not be saved in this browser. Check storage settings and try again.", true);
             return false;
         }
     }
@@ -289,7 +305,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderProfile() {
-        setText("[data-doctor-name]", profile.name);
+        setText("[data-doctor-name]", profile.name.trim() || "Not provided");
         setText("[data-doctor-initials]", initials(profile.name.replace(/^Dr\.?\s*/i, "")));
         const details = document.querySelector("[data-profile-details]");
         details.replaceChildren();
@@ -297,15 +313,21 @@ document.addEventListener("DOMContentLoaded", function () {
             ["Doctor name", profile.name],
             ["Doctor ID", doctorId],
             ["Qualification", profile.qualification],
+            ["Experience", profile.experience_years],
             ["Department", profile.department],
-            ["Contact number", profile.phone],
+            ["Contact number", profile.contact_no],
             ["Address", profile.address]
         ].forEach(function (entry) {
             const item = document.createElement("div");
             item.className = "detail-item";
+            const value = entry[1];
             item.append(
                 createTextElement("span", "", entry[0]),
-                createTextElement("strong", "", entry[1] || "Not provided")
+                createTextElement(
+                    "strong",
+                    "",
+                    value == null || String(value).trim() === "" ? "Not provided" : String(value)
+                )
             );
             details.appendChild(item);
         });
@@ -390,7 +412,7 @@ document.addEventListener("DOMContentLoaded", function () {
         form.elements.name.value = profile.name;
         form.elements.qualification.value = profile.qualification;
         form.elements.department.value = profile.department;
-        form.elements.phone.value = profile.phone;
+        form.elements.contact_no.value = profile.contact_no;
         form.elements.address.value = profile.address;
         form.hidden = false;
         document.querySelector("[data-edit-profile]").hidden = true;
@@ -403,29 +425,41 @@ document.addEventListener("DOMContentLoaded", function () {
         renderProfile();
     }
 
-    function saveProfileChanges(event) {
+    async function saveProfileChanges(event) {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
-        const previousProfile = profile;
-        profile = {
-            name: form.elements.name.value.trim(),
-            qualification: form.elements.qualification.value.trim(),
-            department: form.elements.department.value.trim(),
-            phone: form.elements.phone.value.trim(),
-            address: form.elements.address.value.trim()
-        };
-        if (!profile.name || !profile.department) {
-            showToast("Doctor name and department are required.", true);
-            profile = previousProfile;
-            return;
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                credentials: "same-origin",
+                headers: { Accept: "application/json" }
+            });
+            const contentType = response.headers.get("content-type") || "";
+            if (contentType.indexOf("application/json") === -1) {
+                throw new Error("The server did not return the saved doctor profile.");
+            }
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error || "Doctor profile changes could not be saved.");
+            }
+            if (!result.profile || typeof result.profile !== "object") {
+                throw new Error("The server did not return the saved doctor profile.");
+            }
+            profile = normalizeProfile(result.profile);
+            closeProfileEditor();
+            showToast("Your profile has been saved.");
+        } catch (error) {
+            showToast(
+                error instanceof Error ? error.message : "Doctor profile changes could not be saved.",
+                true
+            );
+        } finally {
+            submitButton.disabled = false;
         }
-        if (!saveProfile()) {
-            profile = previousProfile;
-            return;
-        }
-        closeProfileEditor();
-        showToast("Your profile has been saved on this device.");
     }
 
     loadData();
@@ -460,18 +494,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 renderAll();
             } catch (error) {
                 showToast("Queue updates from another tab could not be read.", true);
-            }
-        }
-        if (event.key === profileKey && event.newValue) {
-            try {
-                const updatedProfile = JSON.parse(event.newValue);
-                if (!updatedProfile || typeof updatedProfile.name !== "string") {
-                    throw new Error("Saved doctor profile has an invalid format.");
-                }
-                profile = Object.assign({}, initialProfile, updatedProfile);
-                renderProfile();
-            } catch (error) {
-                showToast("Profile updates from another tab could not be read.", true);
             }
         }
     });

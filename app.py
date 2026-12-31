@@ -1307,11 +1307,174 @@ def doctor_login():
 @app.route("/doctor/dashboard")
 @_role_required("Doctor")
 def doctor_dashboard():
-    return render_template(
-        "Doctor/dashboard.html",
-        profile_id=session.get("profile_id"),
-        doctor_name=session.get("doctor_name", "Dr. Kiran"),
+    connection = None
+    cursor = None
+    doctor_id = session.get("profile_id")
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        doctor_profile = _read_doctor_profile(cursor, doctor_id)
+        if doctor_profile is None:
+            app.logger.warning("Doctor profile was not found for the authenticated account.")
+            return "Doctor profile information could not be found.", 404
+
+        return render_template(
+            "Doctor/dashboard.html",
+            profile_id=doctor_profile["doctor_id"],
+            doctor_name=doctor_profile["name"] or "",
+            doctor_profile=doctor_profile,
+        )
+    except RuntimeError as error:
+        app.logger.warning("Doctor profile database is not configured: %s", error)
+        return "Doctor profile information is temporarily unavailable.", 503
+    except mysql.connector.Error:
+        app.logger.exception("Doctor profile query failed.")
+        return "Doctor profile information is temporarily unavailable.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+def _doctor_profile_layout(cursor):
+    doctor_columns = {
+        column.lower(): column
+        for column in _table_columns(cursor, "doctors")
+    }
+
+    profile_fields = (
+        "doctor_id",
+        "name",
+        "qualification",
+        "experience_years",
+        "contact_no",
+        "address",
+        "department",
     )
+    layout = {field: doctor_columns.get(field) for field in profile_fields}
+    missing_columns = [field for field in profile_fields if layout[field] is None]
+    if missing_columns:
+        raise RuntimeError(
+            "The doctors table is missing profile columns for: "
+            + ", ".join(missing_columns)
+        )
+    return layout
+
+
+def _read_doctor_profile(cursor, doctor_id, layout=None):
+    layout = layout or _doctor_profile_layout(cursor)
+    select_parts = [
+        f"d.`{layout[field]}` AS `{field}`"
+        for field in (
+            "doctor_id",
+            "name",
+            "qualification",
+            "experience_years",
+            "contact_no",
+            "address",
+            "department",
+        )
+    ]
+    cursor.execute(
+        "SELECT "
+        + ", ".join(select_parts)
+        + " FROM doctors AS d"
+        + " WHERE d.doctor_id = %s LIMIT 1",
+        (doctor_id,),
+    )
+    row = cursor.fetchone()
+    if row is None:
+        return None
+    return {
+        "doctor_id": row.get("doctor_id"),
+        "name": row.get("name"),
+        "qualification": row.get("qualification"),
+        "experience_years": row.get("experience_years"),
+        "contact_no": row.get("contact_no"),
+        "department": row.get("department"),
+        "address": row.get("address"),
+    }
+
+
+@app.route("/doctor/profile", methods=["POST"])
+@_role_required("Doctor")
+def doctor_profile_update():
+    if not _csrf_is_valid():
+        return jsonify(error="This form expired. Please reload the dashboard."), 400
+
+    form_data = {
+        "name": request.form.get("name", "").strip(),
+        "qualification": request.form.get("qualification", "").strip(),
+        "department": request.form.get("department", "").strip(),
+        "contact_no": request.form.get("contact_no", "").strip(),
+        "address": request.form.get("address", "").strip(),
+    }
+    if not form_data["name"] or len(form_data["name"]) > 100:
+        return jsonify(error="Enter a doctor name of 1 to 100 characters."), 400
+    if len(form_data["qualification"]) > 120:
+        return jsonify(error="Qualification must be 120 characters or fewer."), 400
+    if not form_data["department"] or len(form_data["department"]) > 100:
+        return jsonify(error="Enter a department of 1 to 100 characters."), 400
+    if form_data["contact_no"] and not re.fullmatch(r"[0-9+() -]{7,20}", form_data["contact_no"]):
+        return jsonify(error="Enter a valid contact number."), 400
+    if len(form_data["address"]) > 250:
+        return jsonify(error="Address must be 250 characters or fewer."), 400
+
+    connection = None
+    cursor = None
+    doctor_id = session.get("profile_id")
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        layout = _doctor_profile_layout(cursor)
+        if layout["name"] is None:
+            raise RuntimeError("The doctors table has no editable doctor name column.")
+        current_profile = _read_doctor_profile(cursor, doctor_id, layout)
+        if current_profile is None:
+            return jsonify(error="Doctor profile information could not be found."), 404
+
+        updates = [
+            f"`{layout['name']}` = %s",
+            f"`{layout['qualification']}` = %s",
+            f"`{layout['contact_no']}` = %s",
+            f"`{layout['address']}` = %s",
+            f"`{layout['department']}` = %s",
+        ]
+        values = [
+            form_data["name"] or None,
+            form_data["qualification"] or None,
+            form_data["contact_no"] or None,
+            form_data["address"] or None,
+            form_data["department"] or None,
+        ]
+
+        values.append(doctor_id)
+        cursor.execute(
+            "UPDATE doctors SET "
+            + ", ".join(updates)
+            + " WHERE doctor_id = %s",
+            tuple(values),
+        )
+        connection.commit()
+        doctor_profile = _read_doctor_profile(cursor, doctor_id, layout)
+        if doctor_profile is None:
+            app.logger.error("Updated doctor profile could not be reloaded for the authenticated account.")
+            return jsonify(error="The saved doctor profile could not be reloaded."), 500
+        return jsonify(profile=doctor_profile)
+    except RuntimeError as error:
+        app.logger.warning("Doctor profile schema is unavailable: %s", error)
+        return jsonify(error="Doctor profile fields are unavailable in the current database schema."), 503
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Doctor profile update failed.")
+        return jsonify(error="Doctor profile changes could not be saved."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
 
 
 @app.route("/admin/login", methods=["GET", "POST"])

@@ -170,6 +170,8 @@ body.receptionist-login-page {
 .login-field input::placeholder { color: #8593a6; }
 .login-field input:focus { border-color: #648de0; box-shadow: 0 0 0 3px rgba(67, 123, 223, .15); }
 .password-wrap input { padding-right: 52px; }
+.receptionist-login-page .password-wrap input[type="password"]::-ms-reveal,
+.receptionist-login-page .password-wrap input[type="password"]::-ms-clear { display: none; }
 
 .password-visibility {
     position: absolute;

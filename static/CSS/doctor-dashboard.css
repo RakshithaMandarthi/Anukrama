@@ -6,7 +6,7 @@
     --blue-pale: #eaf2ff;
     --line: #e5ebf2;
     --paper: #fff;
-    --canvas: #f5f8fc;
+    --canvas: #F3F7FD;
     --green: #16825d;
     --orange: #c77a18;
     --violet: #7657b5;
@@ -16,7 +16,19 @@
 }
 
 * { box-sizing: border-box; }
-body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--canvas); }
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--canvas);
+    background-image:
+        linear-gradient(145deg, rgba(243, 247, 253, .84), rgba(234, 242, 250, .88)),
+        url("../images/hospital.jpeg");
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #4c8ce666; outline-offset: 2px; }
@@ -46,12 +58,7 @@ a { color: inherit; text-decoration: none; }
 .doctor-nav-item .icon { width: 18px; height: 18px; }
 .doctor-nav-item:hover { color: var(--blue); background: #f5f8fd; }
 .doctor-nav-item.is-active { color: var(--blue); background: #edf4ff; font-weight: 700; }
-.sidebar-note { margin: auto 4px 18px; padding: 16px; border: 1px solid #e4edf8; border-radius: 14px; background: linear-gradient(145deg, #f7faff, #edf5ff); }
-.sidebar-note-icon { display: grid; width: 32px; height: 32px; margin-bottom: 12px; place-items: center; border-radius: 10px; color: var(--blue); background: #deebff; }
-.sidebar-note-icon .icon { width: 18px; height: 18px; }
-.sidebar-note strong { font: 700 12px "Manrope", sans-serif; }
-.sidebar-note p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
-.doctor-logout-form { padding-top: 14px; border-top: 1px solid var(--line); }
+.doctor-logout-form { margin: 0; }
 .doctor-logout-form .doctor-nav-item { color: #748594; }
 
 .doctor-main { width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; padding: 32px clamp(22px, 3.2vw, 50px) 20px; }
@@ -190,8 +197,9 @@ a { color: inherit; text-decoration: none; }
     .doctor-welcome { margin-left: 22px; }
     .doctor-layout { grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 106px); }
     .doctor-sidebar { position: sticky; z-index: 2; top: 0; display: block; min-width: 0; max-width: 100vw; overflow: hidden; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
-    .sidebar-label, .sidebar-note, .doctor-logout-form { display: none; }
+    .sidebar-label { display: none; }
     .doctor-nav { display: flex; width: 100%; min-width: 0; gap: 5px; overflow-x: auto; scrollbar-width: thin; }
+    .doctor-logout-form { flex: 0 0 auto; }
     .doctor-nav-item { width: auto; min-width: max-content; min-height: 42px; gap: 7px; padding: 0 11px; font-size: 10px; }
     .doctor-nav-item .icon { width: 16px; height: 16px; }
     .doctor-main { padding: 25px 20px 18px; }

@@ -52,6 +52,10 @@ APPOINTMENT_STATUS_BADGE = {
 }
 
 DOCTOR_NAME_CANDIDATES = ("doctor_name", "full_name", "name")
+DOCTOR_OPTIONAL_COLUMN_CANDIDATES = {
+    "experience": ("experience_years",),
+    "phone": ("contact_no",),
+}
 DOCTOR_AVAIL_CANDIDATES = ("is_available", "available", "availability_status")
 DOCTOR_STATUS_CANDIDATES = ("account_status", "status", "is_active")
 RECEP_NAME_CANDIDATES = ("full_name", "receptionist_name", "employee_name", "name")
@@ -352,8 +356,12 @@ def _doctor_rows(cursor):
         "gender", "date_of_birth", "consultation_fees", "available_days",
         "available_time", "profile_photo",
     ):
-        if opt in cols:
-            select_parts.append(f"d.`{opt}` AS `{opt}`")
+        column = _first_col(
+            cols,
+            DOCTOR_OPTIONAL_COLUMN_CANDIDATES.get(opt, (opt,)),
+        )
+        if column:
+            select_parts.append(f"d.`{column}` AS `{opt}`")
         else:
             select_parts.append(f"NULL AS `{opt}`")
     select_parts.append(f"d.`{avail_col}` AS availability_raw" if avail_col else "NULL AS availability_raw")
@@ -1136,8 +1144,12 @@ def register_admin_routes(app, get_db_connection, role_required):
                 "available_time",
             ):
                 val = request.form.get(field, "").strip()
-                if field in doc_cols and val:
-                    insert_cols.append(field)
+                column = _first_col(
+                    doc_cols,
+                    DOCTOR_OPTIONAL_COLUMN_CANDIDATES.get(field, (field,)),
+                )
+                if column and val:
+                    insert_cols.append(column)
                     insert_vals.append(val)
             avail_col = _first_col(doc_cols, DOCTOR_AVAIL_CANDIDATES)
             if avail_col:
@@ -1189,8 +1201,12 @@ def register_admin_routes(app, get_db_connection, role_required):
                 updates.append("department_id = %s")
                 params.append(int(request.form.get("department_id")))
             for field in ("specialization", "qualification", "experience", "phone", "email", "gender", "consultation_fees", "available_days", "available_time"):
-                if field in doc_cols and field in request.form:
-                    updates.append(f"`{field}` = %s")
+                column = _first_col(
+                    doc_cols,
+                    DOCTOR_OPTIONAL_COLUMN_CANDIDATES.get(field, (field,)),
+                )
+                if column and field in request.form:
+                    updates.append(f"`{column}` = %s")
                     params.append(request.form.get(field, "").strip() or None)
             avail_col = _first_col(doc_cols, DOCTOR_AVAIL_CANDIDATES)
             if avail_col and "availability" in request.form:

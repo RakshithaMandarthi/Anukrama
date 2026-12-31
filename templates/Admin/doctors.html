@@ -119,8 +119,8 @@
                             {% endfor %}
                         </select>
                     </div>
-                    {% for field, label in [('specialization','Specialization'),('qualification','Qualification'),('experience','Experience'),('phone','Phone'),('email','Email'),('consultation_fees','Consultation Fees'),('available_days','Available Days'),('available_time','Available Time')] %}
-                        {% if field in doc_cols %}
+                    {% for field, label, db_field in [('specialization','Specialization','specialization'),('qualification','Qualification','qualification'),('experience','Experience','experience_years'),('phone','Phone','contact_no'),('email','Email','email'),('consultation_fees','Consultation Fees','consultation_fees'),('available_days','Available Days','available_days'),('available_time','Available Time','available_time')] %}
+                        {% if db_field in doc_cols %}
                         <div class="form-group"><label>{{ label }}</label><input name="{{ field }}" class="form-control" value="{{ selected_doctor[field] or '' }}"></div>
                         {% endif %}
                     {% endfor %}
