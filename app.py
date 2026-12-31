@@ -212,20 +212,27 @@ def home():
 def database_test():
     try:
         test_database_connection()
+
     except RuntimeError as error:
-        app.logger.warning("Database connection test not configured: %s", error)
+        app.logger.warning(
+            "Database connection test not configured: %s", error
+        )
         return jsonify(status="error", message=str(error)), 503
-    except mysql.connector.Error:
-        app.logger.exception("Database connection test failed.")
+
+    except mysql.connector.Error as error:
+        app.logger.exception("Actual MySQL connection error: %s", error)
         return (
             jsonify(
                 status="error",
-                message="Could not connect. Check the local MySQL service and credentials.",
+                message=f"MySQL connection failed: {error}"
             ),
             503,
         )
 
-    return jsonify(status="ok", message="Connected to the anukrama database.")
+    return jsonify(
+        status="ok",
+        message="Connected to the anukrama database."
+    )
 
 
 @app.route("/patient/register", methods=["GET", "POST"])

@@ -1,61 +1,51 @@
 import os
-
 import mysql.connector
 
 
-def test_database_connection():
-    """Connect to the configured database and run a read-only health check."""
-    user = os.getenv("MYSQL_USER")
-    password = os.getenv("MYSQL_PASSWORD")
-    missing_settings = [
-        name
-        for name, value in (
-            ("MYSQL_USER", user),
-            ("MYSQL_PASSWORD", password),
-        )
-        if value is None
-    ]
-    if missing_settings:
-        raise RuntimeError(
-            "Set the following environment variables before testing: "
-            + ", ".join(missing_settings)
-        )
-
-    connection = mysql.connector.connect(
-        host="localhost",
-        port=3306,
-        database="anukrama",
-        user=user,
-        password=password,
-        connection_timeout=5,
-    )
-    try:
-        cursor = connection.cursor()
-        try:
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
-        finally:
-            cursor.close()
-    finally:
-        connection.close()
 def get_db_connection():
-    """Create and return a database connection."""
-
-    user = os.getenv("MYSQL_USER")
-    password = os.getenv("MYSQL_PASSWORD")
-
-    if not user or not password:
-        raise RuntimeError(
-            "Set MYSQL_USER and MYSQL_PASSWORD before connecting."
-        )
+    """Connect to the ANUKRAMA database hosted on your friend's laptop."""
 
     connection = mysql.connector.connect(
-        host="localhost",
+        host="100.79.44.107",
         port=3306,
         database="anukrama",
-        user=user,
-        password=password,
-        connection_timeout=5
+        user=os.getenv("MYSQL_USER", "anukrama_friend"),
+        password=os.getenv("MYSQL_PASSWORD"),
+        connection_timeout=10
     )
 
     return connection
+
+
+def test_database_connection():
+    """Test database connection and display the actual error."""
+
+    try:
+        connection = get_db_connection()
+
+        try:
+            cursor = connection.cursor()
+            cursor.execute("SELECT 1")
+            result = cursor.fetchone()
+            cursor.close()
+            return result == (1,)
+
+        finally:
+            connection.close()
+
+    except Exception as e:
+        print("ACTUAL DATABASE ERROR:", repr(e))
+        raise
+
+
+
+
+
+
+
+
+
+
+
+
+
