@@ -83,6 +83,12 @@
     text-align: center;
 }
 
+.admin-login-shell .login-card-logo {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 18px;
+}
+
 .admin-login-shell .subheading {
     color: #45689c;
     text-align: center;

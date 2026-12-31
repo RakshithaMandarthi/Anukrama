@@ -98,6 +98,12 @@ a { color: inherit; text-decoration: none; }
     overflow-x: hidden;
     background: #edf5ff;
 }
+
+.doctor-login-shell .login-card-logo {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 18px;
+}
 .doctor-login-shell .doctor-aside {
     isolation: isolate;
     min-width: 0;

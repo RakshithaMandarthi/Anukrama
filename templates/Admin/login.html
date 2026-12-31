@@ -15,7 +15,6 @@
 <body>
     <main class="auth-shell doctor-shell admin-login-shell">
         <section class="auth-aside doctor-aside">
-            <div class="brand-light">{% include "_branding.html" %}</div>
             <div class="aside-copy">
                 <span class="eyebrow">Administration</span>
                 <h1>Clear records. Coordinated care.</h1>
@@ -30,10 +29,8 @@
             <a class="back-link back-light" href="{{ url_for('home') }}">← Back to Home</a>
         </section>
         <section class="auth-main">
-            <div class="mobile-brand">
-                {% include "_branding.html" %}
-            </div>
             <div class="auth-card">
+                <div class="login-card-logo">{% include "_branding.html" %}</div>
                 <div class="mobile-eyebrow">Administration</div>
                 <div class="welcome-icon" aria-hidden="true">A</div>
                 <p class="eyebrow desktop-eyebrow">Admin portal</p>

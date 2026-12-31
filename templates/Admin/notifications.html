@@ -1,0 +1,58 @@
+{% extends "Admin/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">SYSTEM EVENTS</p>
+        <h1>NOTIFICATIONS</h1>
+        <p class="page-subtitle">Real system notifications derived from registrations, bookings, and queue activity.</p>
+    </div>
+    <div class="page-actions">
+        <span class="badge badge-info">{{ unread_count }} Unread</span>
+        <button class="btn btn-primary btn-sm" type="button" data-mark-all-read>
+            <svg class="icon icon-sm"><use href="#lucide-check"></use></svg>
+            <span>Mark All as Read</span>
+        </button>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Notification History</h2>
+            <p>Actual events recorded in the hospital database (no fabricated alerts).</p>
+        </div>
+    </div>
+    <ul class="mini-list">
+        {% for n in notifications %}
+        <li class="{% if not n.is_read %}is-unread{% endif %}" style="{% if not n.is_read %}background:#f0f6ff;{% endif %}">
+            <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
+                    <span class="badge badge-{{ n.category }}">{{ n.type }}</span>
+                    <strong>{{ n.title }}</strong>
+                </div>
+                <small style="font-size:12.5px;color:var(--text-body);">{{ n.message }}</small>
+            </div>
+            <div style="text-align:right;flex:0 0 auto;">
+                <small>{{ n.timestamp }}</small>
+                {% if not n.is_read %}
+                <span class="badge badge-info" style="margin-top:4px;">Unread</span>
+                {% else %}
+                <span class="badge badge-neutral" style="margin-top:4px;">Read</span>
+                {% endif %}
+            </div>
+        </li>
+        {% else %}
+        <li>
+            <div class="empty-state" style="width:100%;">
+                <div class="empty-icon"><svg class="icon"><use href="#lucide-bell"></use></svg></div>
+                <h3>No notifications available</h3>
+                <p>System events will appear here automatically once MySQL is connected and patient/queue activity occurs.</p>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}

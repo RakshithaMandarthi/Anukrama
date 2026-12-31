@@ -1,0 +1,161 @@
+{% extends "Admin/base.html" %}
+{% block title %}Departments{% endblock %}
+{% block breadcrumb %}Departments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">HOSPITAL STRUCTURE</p>
+        <h1>DEPARTMENTS</h1>
+        <p class="page-subtitle">Manage Hospital Departments.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="add-dept-modal">
+            <svg class="icon icon-sm"><use href="#lucide-plus"></use></svg>
+            <span>Add Department</span>
+        </button>
+    </div>
+</div>
+
+<section class="stats-grid stats-grid-2" aria-label="Department statistics">
+    <article class="stat-card">
+        <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-building-2"></use></svg></span>
+        <div class="stat-meta"><span>Total Departments</span><strong>{{ stats.total }}</strong></div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon green"><svg class="icon icon-lg"><use href="#lucide-check-circle-2"></use></svg></span>
+        <div class="stat-meta"><span>Active Departments</span><strong>{{ stats.active }}</strong></div>
+    </article>
+</section>
+
+{% if selected_department %}
+<section class="card">
+    <div class="card-header">
+        <div>
+            <p class="page-eyebrow">DEPARTMENT DETAILS</p>
+            <h2>{{ selected_department.department_name }}</h2>
+            <p>ID #{{ selected_department.department_id }}</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-open-modal="edit-dept-modal"><svg class="icon icon-sm"><use href="#lucide-pencil"></use></svg><span>Edit</span></button>
+            <button class="btn btn-danger-outline btn-sm" type="button"
+                data-confirm-action="{{ url_for('admin_department_delete', department_id=selected_department.department_id) }}"
+                data-confirm-title="Delete Department"
+                data-confirm-message="Delete '{{ selected_department.department_name }}'? Deletion is blocked if doctors or bookings depend on it."
+                data-confirm-label="Delete"><svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg><span>Delete</span></button>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_departments') }}">Back</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div class="detail-item"><dt>Department ID</dt><dd>{{ selected_department.department_id }}</dd></div>
+            <div class="detail-item"><dt>Registered Patients</dt><dd>{{ selected_department.patient_count }}</dd></div>
+            <div class="detail-item"><dt>Total Bookings</dt><dd>{{ selected_department.appointment_count }}</dd></div>
+            <div class="detail-item"><dt>Status</dt><dd><span class="badge badge-{{ 'success' if selected_department.status_label == 'Active' else 'neutral' }}">{{ selected_department.status_label }}</span></dd></div>
+        </dl>
+    </div>
+</section>
+
+<dialog class="admin-modal" id="edit-dept-modal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Edit Department</h2>
+            <button class="icon-btn" type="button" data-close-modal="edit-dept-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_department_edit', department_id=selected_department.department_id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group form-group-full"><label>Department Name <span class="req">*</span></label><input name="department_name" class="form-control" maxlength="100" required value="{{ selected_department.department_name }}"></div>
+                    {% if 'status' in dept_cols or 'is_active' in dept_cols %}
+                    <div class="form-group"><label>Status</label><select name="status" class="form-control"><option {% if selected_department.status_label == 'Active' %}selected{% endif %}>Active</option><option {% if selected_department.status_label == 'Inactive' %}selected{% endif %}>Inactive</option></select></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="edit-dept-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endif %}
+
+<section class="card">
+    <form class="filter-bar" method="get" action="{{ url_for('admin_departments') }}">
+        <div class="search-input-wrap">
+            <svg class="icon"><use href="#lucide-search"></use></svg>
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search department name or ID" data-table-search="#dept-tbody">
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn btn-outline" href="{{ url_for('admin_departments') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Department ID</th>
+                    <th>Department Name</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="dept-tbody">
+                {% for dept in departments %}
+                <tr data-search-row>
+                    <td class="id-pill">{{ dept.department_id }}</td>
+                    <td><strong>{{ dept.department_name }}</strong></td>
+                    <td><span class="badge badge-{{ 'success' if dept.status_label == 'Active' else 'neutral' }}">{{ dept.status_label }}</span></td>
+                    <td>
+                        <div class="action-group">
+                            <button class="icon-action danger" type="button" title="Delete Department"
+                                data-confirm-action="{{ url_for('admin_department_delete', department_id=dept.department_id) }}"
+                                data-confirm-title="Delete Department"
+                                data-confirm-message="Delete '{{ dept.department_name }}'? Deletion is prevented if doctors or bookings depend on it."
+                                data-confirm-label="Delete"><svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg></button>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-building-2"></use></svg></div><h3>No departments found</h3><p>Add a department or verify MySQL connectivity.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<dialog class="admin-modal" id="add-dept-modal" aria-labelledby="add-dept-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="add-dept-title">Add Department</h2>
+            <button class="icon-btn" type="button" data-close-modal="add-dept-modal" aria-label="Close"><svg class="icon icon-sm"><use href="#lucide-x"></use></svg></button>
+        </div>
+        <form method="post" action="{{ url_for('admin_department_add') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group form-group-full"><label>Department Name <span class="req">*</span></label><input name="department_name" class="form-control" maxlength="100" required placeholder="e.g. Cardiology"></div>
+                    <div class="form-group"><label>Icon Key</label><input name="icon" class="form-control" placeholder="Optional icon identifier"></div>
+                    <div class="form-group"><label>Status</label><select name="status" class="form-control"><option>Active</option><option>Inactive</option></select></div>
+                </div>
+                <p class="form-hint" style="margin-top:10px;">Only columns existing in your current MySQL <code>departments</code> table are saved.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" type="button" data-close-modal="add-dept-modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Add Department</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+if (window.location.hash === "#add") {
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.anukramaOpenModal) window.anukramaOpenModal("add-dept-modal");
+    });
+}
+</script>
+{% endblock %}
