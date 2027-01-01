@@ -338,25 +338,30 @@ def _doctor_rows(cursor):
         return [], set()
     cols = _table_columns(cursor, "doctors")
     name_col = _first_col(cols, DOCTOR_NAME_CANDIDATES)
-    avail_col = _first_col(cols, DOCTOR_AVAIL_CANDIDATES)
     status_col = _first_col(cols, DOCTOR_STATUS_CANDIDATES)
 
     select_parts = ["d.doctor_id", "d.user_id" if "user_id" in cols else "NULL AS user_id"]
     select_parts.append(f"d.`{name_col}` AS doctor_name" if name_col else "d.doctor_id AS doctor_name")
     select_parts.append("d.department_id" if "department_id" in cols else "NULL AS department_id")
     if "department_id" in cols and _table_exists(cursor, "departments"):
-        select_parts.append("COALESCE(dep.department_name, '') AS department_name")
         dep_join = "LEFT JOIN departments AS dep ON dep.department_id = d.department_id"
     else:
-        select_parts.append("'' AS department_name")
         dep_join = ""
-    select_parts.append(
-        "COALESCE(NULLIF(TRIM(d.`department`), ''), '') AS department"
-        if "department" in cols
-        else "NULL AS department"
-    )
+    if "department" in cols and dep_join:
+        department_expr = (
+            "COALESCE(NULLIF(TRIM(d.`department`), ''), "
+            "NULLIF(TRIM(dep.department_name), ''), '')"
+        )
+    elif "department" in cols:
+        department_expr = "COALESCE(NULLIF(TRIM(d.`department`), ''), '')"
+    elif dep_join:
+        department_expr = "COALESCE(dep.department_name, '')"
+    else:
+        department_expr = "''"
+    select_parts.append(f"{department_expr} AS department_name")
+    select_parts.append(f"{department_expr} AS department")
     for opt in (
-        "specialization", "qualification", "experience", "phone", "email",
+        "qualification", "experience", "phone", "email",
         "gender", "date_of_birth", "consultation_fees", "available_days",
         "available_time", "profile_photo",
     ):
@@ -368,22 +373,11 @@ def _doctor_rows(cursor):
             select_parts.append(f"d.`{column}` AS `{opt}`")
         else:
             select_parts.append(f"NULL AS `{opt}`")
-    select_parts.append(f"d.`{avail_col}` AS availability_raw" if avail_col else "NULL AS availability_raw")
     select_parts.append(f"d.`{status_col}` AS status_raw" if status_col else "NULL AS status_raw")
 
     cursor.execute(f"SELECT {', '.join(select_parts)} FROM doctors AS d {dep_join} ORDER BY d.doctor_id")
     rows = cursor.fetchall()
     for row in rows:
-        raw_avail = row.get("availability_raw")
-        if raw_avail in (1, True) or (isinstance(raw_avail, str) and raw_avail.strip().lower() in ("available", "1", "yes", "true")):
-            row["availability_label"] = "Available"
-        elif raw_avail in (0, False) or (isinstance(raw_avail, str) and raw_avail.strip().lower() in ("unavailable", "on leave", "leave", "0", "no", "false")):
-            row["availability_label"] = "On Leave" if isinstance(raw_avail, str) and "leave" in raw_avail.lower() else "Unavailable"
-        elif raw_avail:
-            row["availability_label"] = str(raw_avail)
-        else:
-            row["availability_label"] = "Not tracked"
-
         raw_status = row.get("status_raw")
         if raw_status in (1, True) or (isinstance(raw_status, str) and raw_status.strip().lower() in ("active", "1", "true")):
             row["status_label"] = "Active"
@@ -436,6 +430,21 @@ def _department_rows(cursor):
         else:
             row["status_label"] = "Active"
     return rows, cols
+
+
+def _department_name_for_id(cursor, department_id):
+    if not _table_exists(cursor, "departments"):
+        return None
+    cols = _table_columns(cursor, "departments")
+    if not {"department_id", "department_name"}.issubset(cols):
+        return None
+    cursor.execute(
+        "SELECT department_name FROM departments WHERE department_id = %s LIMIT 1",
+        (department_id,),
+    )
+    row = cursor.fetchone()
+    name = row.get("department_name") if row else None
+    return name.strip() if isinstance(name, str) and name.strip() else None
 
 
 def _build_analytics(cursor, period="weekly"):
@@ -992,7 +1001,6 @@ def register_admin_routes(app, get_db_connection, role_required):
     def admin_doctors():
         q = request.args.get("q", "").strip().lower()
         dept_filter = request.args.get("department", "").strip()
-        avail_filter = request.args.get("availability", "").strip().lower()
         status_filter = request.args.get("status", "").strip().lower()
         selected_id = request.args.get("doctor", "").strip().upper()
 
@@ -1000,7 +1008,7 @@ def register_admin_routes(app, get_db_connection, role_required):
         doctors = []
         doc_cols = set()
         departments = []
-        stats = {"total": 0, "available": 0, "on_leave": 0, "in_consultation": 0}
+        stats = {"total": 0, "in_consultation": 0}
         selected_doctor = None
         assigned_appointments = []
         try:
@@ -1008,8 +1016,6 @@ def register_admin_routes(app, get_db_connection, role_required):
                 all_doctors, doc_cols = _doctor_rows(cursor)
                 departments, _ = _department_rows(cursor)
                 stats["total"] = len(all_doctors)
-                stats["available"] = sum(1 for d in all_doctors if d["availability_label"] == "Available")
-                stats["on_leave"] = sum(1 for d in all_doctors if d["availability_label"] in ("On Leave", "Unavailable"))
                 if _table_exists(cursor, "tokens"):
                     cursor.execute(
                         """
@@ -1023,11 +1029,9 @@ def register_admin_routes(app, get_db_connection, role_required):
                     stats["in_consultation"] = cursor.fetchone()["c"]
 
                 for d in all_doctors:
-                    if q and q not in f"{d['doctor_id']} {d['doctor_name']} {d.get('specialization') or ''}".lower():
+                    if q and q not in f"{d['doctor_id']} {d['doctor_name']}".lower():
                         continue
                     if dept_filter and str(d.get("department_id") or "") != dept_filter:
-                        continue
-                    if avail_filter and avail_filter != d["availability_label"].lower():
                         continue
                     if status_filter and status_filter != d["status_label"].lower():
                         continue
@@ -1070,10 +1074,8 @@ def register_admin_routes(app, get_db_connection, role_required):
             assigned_appointments=assigned_appointments,
             q=q,
             dept_filter=dept_filter,
-            avail_filter=avail_filter,
             status_filter=status_filter,
             has_name_col=bool(_first_col(doc_cols, DOCTOR_NAME_CANDIDATES)),
-            has_avail_col=bool(_first_col(doc_cols, DOCTOR_AVAIL_CANDIDATES)),
             has_status_col=bool(_first_col(doc_cols, DOCTOR_STATUS_CANDIDATES)),
         )
 
@@ -1098,6 +1100,17 @@ def register_admin_routes(app, get_db_connection, role_required):
         try:
             conn.start_transaction()
             doc_cols = _table_columns(cursor, "doctors")
+            if department_id and not department_id.isdigit():
+                conn.rollback()
+                flash("Select a valid department.", "error")
+                return redirect(url_for("admin_doctors"))
+            department_name = None
+            if department_id.isdigit() and "department" in doc_cols:
+                department_name = _department_name_for_id(cursor, int(department_id))
+                if department_name is None:
+                    conn.rollback()
+                    flash("The selected department could not be verified.", "error")
+                    return redirect(url_for("admin_doctors"))
             if not doctor_id:
                 cursor.execute("SELECT doctor_id FROM doctors WHERE doctor_id REGEXP '^DOC[0-9]+$'")
                 nums = [int(r["doctor_id"][3:]) for r in cursor.fetchall()]
@@ -1117,6 +1130,9 @@ def register_admin_routes(app, get_db_connection, role_required):
             if "department_id" in doc_cols and department_id.isdigit():
                 insert_cols.append("department_id")
                 insert_vals.append(int(department_id))
+            if "department" in doc_cols and department_name:
+                insert_cols.append("department")
+                insert_vals.append(department_name)
             for field in ("qualification", "experience", "phone"):
                 val = request.form.get(field, "").strip()
                 column = _first_col(
@@ -1168,13 +1184,26 @@ def register_admin_routes(app, get_db_connection, role_required):
             doc_cols = _table_columns(cursor, "doctors")
             updates = []
             params = []
+            department_id = request.form.get("department_id", "").strip()
+            if department_id and not department_id.isdigit():
+                flash("Select a valid department.", "error")
+                return redirect(url_for("admin_doctors", doctor=doctor_id))
+            department_name = None
+            if department_id.isdigit() and "department" in doc_cols:
+                department_name = _department_name_for_id(cursor, int(department_id))
+                if department_name is None:
+                    flash("The selected department could not be verified.", "error")
+                    return redirect(url_for("admin_doctors", doctor=doctor_id))
             name_col = _first_col(doc_cols, DOCTOR_NAME_CANDIDATES)
             if name_col and "doctor_name" in request.form:
                 updates.append(f"`{name_col}` = %s")
                 params.append(request.form.get("doctor_name", "").strip() or None)
-            if "department_id" in doc_cols and request.form.get("department_id", "").isdigit():
+            if "department_id" in doc_cols and department_id.isdigit():
                 updates.append("department_id = %s")
-                params.append(int(request.form.get("department_id")))
+                params.append(int(department_id))
+            if "department" in doc_cols and department_name:
+                updates.append("`department` = %s")
+                params.append(department_name)
             for field in ("qualification", "experience", "phone"):
                 column = _first_col(
                     doc_cols,
@@ -1260,7 +1289,7 @@ def register_admin_routes(app, get_db_connection, role_required):
                 status_col = _first_col(recep_cols, RECEP_STATUS_CANDIDATES)
                 parts = ["r.employee_id", "r.user_id" if "user_id" in recep_cols else "NULL AS user_id"]
                 parts.append(f"r.`{name_col}` AS full_name" if name_col else "r.employee_id AS full_name")
-                for opt in ("gender", "phone", "email", "address", "shift"):
+                for opt in ("gender", "phone", "address"):
                     parts.append(f"r.`{opt}` AS `{opt}`" if opt in recep_cols else f"NULL AS `{opt}`")
                 parts.append(f"r.`{status_col}` AS status_raw" if status_col else "NULL AS status_raw")
                 cursor.execute(f"SELECT {', '.join(parts)} FROM receptionist AS r ORDER BY r.employee_id")
@@ -1376,7 +1405,7 @@ def register_admin_routes(app, get_db_connection, role_required):
             if name_col and "full_name" in request.form:
                 updates.append(f"`{name_col}` = %s")
                 params.append(request.form.get("full_name", "").strip() or None)
-            for opt in ("gender", "phone", "email", "address", "shift"):
+            for opt in ("gender", "phone", "address"):
                 if opt in recep_cols and opt in request.form:
                     updates.append(f"`{opt}` = %s")
                     params.append(request.form.get(opt, "").strip() or None)

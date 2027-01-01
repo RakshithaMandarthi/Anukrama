@@ -17,18 +17,10 @@
     </div>
 </div>
 
-<section class="stats-grid stats-grid-3" aria-label="Doctor statistics">
+<section class="stats-grid stats-grid-1" aria-label="Doctor statistics">
     <article class="stat-card">
         <span class="stat-icon navy"><svg class="icon icon-lg"><use href="#lucide-stethoscope"></use></svg></span>
         <div class="stat-meta"><span>Total Doctors</span><strong>{{ stats.total }}</strong></div>
-    </article>
-    <article class="stat-card">
-        <span class="stat-icon green"><svg class="icon icon-lg"><use href="#lucide-check-circle-2"></use></svg></span>
-        <div class="stat-meta"><span>Available Today</span><strong>{{ stats.available if has_avail_col else '—' }}</strong>{% if not has_avail_col %}<small>Not tracked in schema</small>{% endif %}</div>
-    </article>
-    <article class="stat-card">
-        <span class="stat-icon orange"><svg class="icon icon-lg"><use href="#lucide-clock"></use></svg></span>
-        <div class="stat-meta"><span>On Leave</span><strong>{{ stats.on_leave if has_avail_col else '—' }}</strong>{% if not has_avail_col %}<small>Not tracked in schema</small>{% endif %}</div>
     </article>
 </section>
 
@@ -109,7 +101,7 @@
                         <select name="department_id" class="form-control">
                             <option value="">Select department</option>
                             {% for dep in departments %}
-                            <option value="{{ dep.department_id }}" {% if selected_doctor.department_id == dep.department_id %}selected{% endif %}>{{ dep.department_name }}</option>
+                            <option value="{{ dep.department_id }}" {% if selected_doctor.department_id == dep.department_id or (selected_doctor.department and selected_doctor.department|lower == dep.department_name|lower) %}selected{% endif %}>{{ dep.department_name }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -142,18 +134,13 @@
     <form class="filter-bar" method="get" action="{{ url_for('admin_doctors') }}">
         <div class="search-input-wrap">
             <svg class="icon"><use href="#lucide-search"></use></svg>
-            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Doctor Name, ID or Specialization" data-table-search="#doctors-tbody">
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Doctor Name or ID" data-table-search="#doctors-tbody">
         </div>
         <select class="form-control" name="department">
             <option value="">All Departments</option>
             {% for dep in departments %}
             <option value="{{ dep.department_id }}" {% if dept_filter == (dep.department_id|string) %}selected{% endif %}>{{ dep.department_name }}</option>
             {% endfor %}
-        </select>
-        <select class="form-control" name="availability">
-            <option value="">All Availability</option>
-            <option value="available" {% if avail_filter == 'available' %}selected{% endif %}>Available</option>
-            <option value="on leave" {% if avail_filter == 'on leave' %}selected{% endif %}>On Leave</option>
         </select>
         <button class="btn btn-primary" type="submit">Filter</button>
         <a class="btn btn-outline" href="{{ url_for('admin_doctors') }}">Reset</a>
@@ -166,10 +153,8 @@
                     <th>Photo</th>
                     <th>Doctor ID</th>
                     <th>Doctor Name</th>
-                    <th>Specialization</th>
                     <th>Department</th>
                     <th>Contact</th>
-                    <th>Availability</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -184,10 +169,8 @@
                     </td>
                     <td class="id-pill">{{ doc.doctor_id }}</td>
                     <td><strong>{{ doc.doctor_name }}</strong></td>
-                    <td>{{ doc.specialization or '—' }}</td>
                     <td>{{ doc.department_name or '—' }}</td>
                     <td>{{ doc.phone or doc.email or '—' }}</td>
-                    <td><span class="badge badge-{{ 'success' if doc.availability_label == 'Available' else 'neutral' }}">{{ doc.availability_label }}</span></td>
                     <td><span class="badge badge-{{ 'success' if doc.status_label == 'Active' else 'danger' }}">{{ doc.status_label }}</span></td>
                     <td>
                         <div class="action-group">
@@ -201,7 +184,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="9"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-stethoscope"></use></svg></div><h3>No doctor records found</h3><p>Add a doctor or verify MySQL connectivity.</p></div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-stethoscope"></use></svg></div><h3>No doctor records found</h3><p>Add a doctor or verify MySQL connectivity.</p></div></td></tr>
                 {% endfor %}
             </tbody>
         </table>

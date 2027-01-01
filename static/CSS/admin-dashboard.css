@@ -338,6 +338,7 @@ body.sidebar-collapsed .admin-shell { margin-left: var(--sidebar-w-collapsed); w
 }
 .stats-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stats-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats-grid-1 { grid-template-columns: minmax(0, 1fr); }
 
 .stat-card {
     display: flex; align-items: center; gap: 16px;
@@ -634,6 +635,7 @@ textarea.form-control { min-height: 82px; resize: vertical; }
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1120px) {
     .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats-grid-1 { grid-template-columns: minmax(0, 1fr); }
     .grid-main-side, .grid-2 { grid-template-columns: 1fr; }
     .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -654,7 +656,7 @@ textarea.form-control { min-height: 82px; resize: vertical; }
 body.admin-app, body.admin-app * { font-size: 14px !important; }
 
 @media (max-width: 640px) {
-    .stats-grid, .stats-grid-3, .stats-grid-2 { grid-template-columns: 1fr; }
+    .stats-grid, .stats-grid-3, .stats-grid-2, .stats-grid-1 { grid-template-columns: 1fr; }
     .form-grid, .detail-grid { grid-template-columns: 1fr; }
     .profile-trigger-text { display: none; }
     .topbar-org, .topbar-sep { display: none; }

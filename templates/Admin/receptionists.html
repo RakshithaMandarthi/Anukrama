@@ -49,8 +49,6 @@
                     <th>Employee ID</th>
                     <th>Name</th>
                     <th>Phone</th>
-                    <th>Email</th>
-                    <th>Shift</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -61,8 +59,6 @@
                     <td class="id-pill">{{ r.employee_id }}</td>
                     <td><strong>{{ r.full_name }}</strong></td>
                     <td>{{ r.phone or '—' }}</td>
-                    <td>{{ r.email or '—' }}</td>
-                    <td>{{ r.shift or '—' }}</td>
                     <td><span class="badge badge-{{ 'success' if r.status_label == 'Active' else 'danger' }}">{{ r.status_label }}</span></td>
                     <td>
                         <div class="action-group">
@@ -76,7 +72,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-user-check"></use></svg></div><h3>No receptionist records found</h3><p>Add a receptionist account or verify database connectivity.</p></div></td></tr>
+                <tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#lucide-user-check"></use></svg></div><h3>No receptionist records found</h3><p>Add a receptionist account or verify database connectivity.</p></div></td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -95,7 +91,7 @@
             <div class="modal-body">
                 <div class="form-grid">
                     {% if has_name_col %}<div class="form-group"><label>Name</label><input name="full_name" class="form-control" value="{{ r.full_name }}"></div>{% endif %}
-                    {% for field, label in [('gender','Gender'),('phone','Phone'),('email','Email'),('address','Address'),('shift','Shift')] %}
+                    {% for field, label in [('gender','Gender'),('phone','Phone'),('address','Address')] %}
                         {% if field in recep_cols %}<div class="form-group"><label>{{ label }}</label><input name="{{ field }}" class="form-control" value="{{ r[field] or '' }}"></div>{% endif %}
                     {% endfor %}
                     {% if has_status_col %}
