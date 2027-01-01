@@ -23,6 +23,19 @@ button,input,select,textarea { font:inherit; } button,a { -webkit-tap-highlight-
 .page-heading { margin-bottom:20px }.page-heading h1{font-size:30px}.registration-card,.data-card { border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(27,68,98,.05) }.registration-card{padding:24px}.card-heading{margin-bottom:18px}.card-heading h2{margin:0;font-size:18px}.card-heading p{margin:6px 0 0;color:var(--muted);font-size:12px}.card-heading p span{color:#c24141}
 .form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px }.field{display:grid;gap:7px}.field-wide{grid-column:1/-1}.field label{font-size:12px;font-weight:700}.field input,.field select,.field textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d8e3ec;border-radius:9px;color:var(--ink);background:#fff;outline:none}.field textarea{resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#6e9bd1;box-shadow:0 0 0 3px rgba(46,105,183,.1)}.submit-registration{margin-top:20px}
 .field-error{color:#b14343;font-size:11px;line-height:1.4}
+.appointment-card{max-width:900px}.appointment-card .card-heading{margin-bottom:22px}
+.appointment-card .field input[readonly]{background:#f6f9fc;color:#506678}
+.appointment-card .submit-appointment{margin-top:20px}
+.appointment-message,.appointment-success{margin:0 0 16px;padding:11px 13px;border-radius:9px;font-size:12px;line-height:1.5}
+.appointment-message{border:1px solid #f0d1d1;color:#963d3d;background:#fff4f4}
+.appointment-success{border:1px solid #cce8d9;color:#237052;background:#eff9f3}
+.patient-lookup{position:relative}
+.patient-suggestions{position:absolute;top:calc(100% - 1px);right:0;left:0;z-index:8;overflow:hidden;border:1px solid #d8e3ec;border-radius:9px;background:#fff;box-shadow:0 8px 20px rgba(27,68,98,.12)}
+.patient-suggestion{display:flex;width:100%;flex-direction:column;gap:3px;padding:10px 12px;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+.patient-suggestion:last-child{border-bottom:0}.patient-suggestion:hover,.patient-suggestion:focus{background:#f3f8fc;outline:none}
+.patient-suggestion small,.patient-lookup-message,.date-hint{color:var(--muted);font-size:11px;line-height:1.4}
+.register-patient-link{width:max-content;color:#2e69b7;font-size:11px;text-decoration:underline}
+.submit-appointment:disabled{opacity:.65;cursor:wait}
 .registration-success{max-width:680px;margin:0 auto;padding:28px;border:1px solid #dce9ef;border-radius:16px;background:#fff;text-align:center}.success-check{display:grid;width:48px;height:48px;margin:0 auto 12px;place-items:center;border-radius:50%;color:#fff;background:#16825d;font-size:24px}.registration-success dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}.registration-success dl div{padding:12px;border-radius:9px;background:#f5f9fc}.registration-success dt{color:var(--muted);font-size:10px}.registration-success dd{margin:5px 0 0;font-weight:800}
 .data-card{overflow-x:auto}.data-card table{width:100%;border-collapse:collapse}.data-card th,.data-card td{padding:14px;border-bottom:1px solid #edf1f5;text-align:left;font-size:12px}.data-card th{color:#718493;background:#f8fafc}.action-card{padding:24px}.profile-card{display:flex;align-items:center;gap:16px;padding:24px}.profile-avatar{display:grid;width:54px;height:54px;place-items:center;border-radius:50%;color:#fff;background:var(--blue);font-size:20px}.profile-card strong{font-size:16px}.profile-card p{margin:5px 0;color:var(--muted)}
 .flash-list{margin-bottom:14px}.flash{margin:0;padding:10px 12px;border-radius:8px;font-size:12px}.flash-error{color:#963d3d;background:#fff1f1}.flash-success{color:#237052;background:#edf8f3}
@@ -31,3 +44,39 @@ button,input,select,textarea { font:inherit; } button,a { -webkit-tap-highlight-
 @media(max-width:420px){.stats-grid{grid-template-columns:1fr}.header-tagline strong{font-size:14px}.logout-button{min-height:36px;padding:0 9px}}
 
 body.receptionist-dashboard, body.receptionist-dashboard * { font-size: 14px !important; }
+body.receptionist-dashboard .profile-page-heading { margin-bottom:24px; }
+body.receptionist-dashboard .profile-page-heading h1 { margin:0;color:var(--ink);font-size:30px !important; }
+body.receptionist-dashboard .profile-page-heading p { margin:8px 0 0;color:var(--muted);font-size:14px !important; }
+body.receptionist-dashboard .profile-card { display:block;max-width:980px;padding:34px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 10px 28px rgba(27,68,98,.08); }
+body.receptionist-dashboard .profile-identity { display:flex;align-items:center;gap:18px; }
+body.receptionist-dashboard .profile-avatar { display:grid;width:68px;height:68px;flex:0 0 auto;place-items:center;border-radius:17px;color:#fff;background:linear-gradient(145deg,#2e69b7,#668ed0);font-size:22px !important;font-weight:800;letter-spacing:.04em; }
+body.receptionist-dashboard .profile-identity-copy { display:grid;gap:6px;min-width:0; }
+body.receptionist-dashboard .profile-identity-copy strong { color:var(--ink);font-size:21px !important;font-weight:750; }
+body.receptionist-dashboard .profile-identity-copy p { margin:0;color:var(--muted);font-size:12px !important; }
+body.receptionist-dashboard .profile-identity-copy p span { color:var(--ink);font-weight:700; }
+body.receptionist-dashboard .profile-designation { margin-left:auto;padding:8px 13px;border:1px solid #dce8f4;border-radius:999px;color:#2e69b7;background:#f2f7fc;font-size:12px !important;font-weight:700; }
+body.receptionist-dashboard .profile-divider { height:1px;margin:27px 0 28px;background:#e8eef4; }
+body.receptionist-dashboard .profile-details { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:50px;padding:0 2px; }
+body.receptionist-dashboard .profile-column { display:grid;align-content:start;gap:24px; }
+body.receptionist-dashboard .profile-detail { display:grid;min-width:0;gap:8px; }
+body.receptionist-dashboard .profile-detail label { color:#718493;font-size:12px !important;font-weight:600; }
+body.receptionist-dashboard .profile-detail-value { overflow-wrap:anywhere;color:var(--ink);font-size:14px !important;font-weight:650;line-height:1.55;white-space:pre-wrap; }
+body.receptionist-dashboard .profile-detail input:not([hidden]),body.receptionist-dashboard .profile-detail textarea:not([hidden]) { width:100%;min-height:42px;padding:10px 11px;border:1px solid #d8e3ec;border-radius:9px;color:var(--ink);background:#fff;font-size:14px !important;outline:none; }
+body.receptionist-dashboard .profile-detail textarea:not([hidden]) { resize:vertical; }
+body.receptionist-dashboard .profile-detail input:focus,body.receptionist-dashboard .profile-detail textarea:focus { border-color:#6e9bd1;box-shadow:0 0 0 3px rgba(46,105,183,.1); }
+body.receptionist-dashboard .profile-form-message { margin:24px 0 0;padding:11px 13px;border:1px solid #cce8d9;border-radius:9px;color:#237052;background:#eff9f3;font-size:12px !important; }
+body.receptionist-dashboard .profile-form-message[data-error="true"] { border-color:#f0d1d1;color:#963d3d;background:#fff4f4; }
+body.receptionist-dashboard .profile-edit-button { margin-top:30px; }
+body.receptionist-dashboard .profile-edit-button .icon { width:16px;height:16px; }
+body.receptionist-dashboard .profile-edit-button:disabled { opacity:.65;cursor:wait; }
+body.receptionist-dashboard .profile-footer { max-width:980px;margin:20px auto 0;color:#8292a0;text-align:center;font-size:11px !important; }
+@media(max-width:700px) {
+    body.receptionist-dashboard .profile-card { padding:22px 18px; }
+    body.receptionist-dashboard .profile-details { grid-template-columns:1fr;gap:24px; }
+    body.receptionist-dashboard .profile-column { gap:20px; }
+    body.receptionist-dashboard .profile-divider { margin:21px 0; }
+    body.receptionist-dashboard .profile-identity { gap:13px; }
+    body.receptionist-dashboard .profile-avatar { width:56px;height:56px;border-radius:14px; }
+    body.receptionist-dashboard .profile-designation { align-self:flex-start;padding:7px 10px; }
+    body.receptionist-dashboard .profile-identity-copy strong { font-size:17px !important; }
+}

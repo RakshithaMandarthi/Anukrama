@@ -285,9 +285,10 @@ document.addEventListener("DOMContentLoaded", function () {
         setText(
             "[data-queue-wait-note]",
             summary.patients_ahead === null
-                ? "Approximate estimate; actual waiting time may vary."
-                : summary.patients_ahead + (summary.patients_ahead === 1 ? " patient ahead. " : " patients ahead. ") +
-                    "Approximate estimate; actual waiting time may vary."
+                ? "No current queue position is available."
+                : summary.patients_ahead + (summary.patients_ahead === 1
+                    ? " patient ahead in the active queue."
+                    : " patients ahead in the active queue.")
         );
         setText(
             "[data-queue-count]",

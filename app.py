@@ -596,22 +596,40 @@ def patient_live_queue():
             return jsonify(status="error", message="Queue information is temporarily unavailable."), 503
         token_prefix = token_prefix.strip()
 
-        cursor.execute(
-            """
-            SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
-                   d.department_name,
-                   CASE WHEN t.patient_id = %s THEN p.full_name ELSE NULL END
-                       AS patient_name
-            FROM tokens AS t
-            INNER JOIN patients AS p ON p.patient_id = t.patient_id
-            INNER JOIN departments AS d ON d.department_id = t.department_id
-            WHERE t.created_at >= CURDATE()
-              AND t.created_at < CURDATE() + INTERVAL 1 DAY
-              AND t.status <> 'cancelled'
-            ORDER BY t.token_id
-            """,
-            (patient_id,),
-        )
+        if _table_exists(cursor, "appointments"):
+            cursor.execute(
+                """
+                SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
+                       d.department_name,
+                       CASE WHEN t.patient_id = %s THEN p.full_name ELSE NULL END
+                           AS patient_name
+                FROM tokens AS t
+                INNER JOIN patients AS p ON p.patient_id = t.patient_id
+                INNER JOIN departments AS d ON d.department_id = t.department_id
+                LEFT JOIN appointments AS a ON a.token_id = t.token_id
+                WHERE COALESCE(a.appointment_date, DATE(t.created_at)) = CURDATE()
+                  AND t.status <> 'cancelled'
+                ORDER BY t.token_id
+                """,
+                (patient_id,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
+                       d.department_name,
+                       CASE WHEN t.patient_id = %s THEN p.full_name ELSE NULL END
+                           AS patient_name
+                FROM tokens AS t
+                INNER JOIN patients AS p ON p.patient_id = t.patient_id
+                INNER JOIN departments AS d ON d.department_id = t.department_id
+                WHERE t.created_at >= CURDATE()
+                  AND t.created_at < CURDATE() + INTERVAL 1 DAY
+                  AND t.status <> 'cancelled'
+                ORDER BY t.token_id
+                """,
+                (patient_id,),
+            )
         token_rows = cursor.fetchall()
 
         def display_token(token_id):
@@ -669,7 +687,6 @@ def patient_live_queue():
                     and record["status_key"] in active_statuses
                     for record in records
                 )
-            estimated_wait_minutes = patients_ahead * 15
 
         response_records = [
             {
@@ -730,6 +747,19 @@ def _table_columns(cursor, table_name):
         (table_name,),
     )
     return {row["COLUMN_NAME"] for row in cursor.fetchall()}
+
+
+def _table_exists(cursor, table_name):
+    cursor.execute(
+        """
+        SELECT 1
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s
+        LIMIT 1
+        """,
+        (table_name,),
+    )
+    return cursor.fetchone() is not None
 
 
 def _require_transactional_tables(cursor, table_names):
@@ -845,13 +875,14 @@ def _receptionist_workspace_data(cursor):
     select_doctor_columns = ["d.doctor_id"]
     if doctor_name_column:
         select_doctor_columns.append("d." + doctor_name_column + " AS name")
-    doctor_department_column = (
-        "department_id" if "department_id" in doctor_columns else None
-    )
-    if doctor_department_column:
+    if "department" in doctor_columns:
+        select_doctor_columns.append("d.department AS department")
+    elif "department_id" in doctor_columns:
         select_doctor_columns.append("dep.department_name AS department")
+    else:
+        select_doctor_columns.append("NULL AS department")
     doctor_query = "SELECT " + ", ".join(select_doctor_columns) + " FROM doctors AS d"
-    if doctor_department_column:
+    if "department" not in doctor_columns and "department_id" in doctor_columns:
         doctor_query += " LEFT JOIN departments AS dep ON dep.department_id = d.department_id"
     availability_condition = _doctor_availability_condition(
         doctor_columns, "d"
@@ -862,20 +893,38 @@ def _receptionist_workspace_data(cursor):
     cursor.execute(doctor_query)
     doctors = cursor.fetchall()
 
-    cursor.execute(
-        """
-        SELECT t.token_id, t.patient_id, t.doctor_id, t.department_id,
-               t.status, p.full_name AS patient_name, d.department_name
-        FROM tokens AS t
-        JOIN patients AS p ON p.patient_id = t.patient_id
-        JOIN departments AS d ON d.department_id = t.department_id
-        WHERE t.created_at >= CURDATE()
-          AND t.created_at < CURDATE() + INTERVAL 1 DAY
-          AND t.status <> 'cancelled'
-        ORDER BY t.token_id DESC
-        LIMIT 100
-        """
-    )
+    if _table_exists(cursor, "appointments"):
+        cursor.execute(
+            """
+            SELECT t.token_id, t.patient_id, t.doctor_id, t.department_id,
+                   t.status, p.full_name AS patient_name, d.department_name,
+                   a.appointment_date
+            FROM tokens AS t
+            JOIN patients AS p ON p.patient_id = t.patient_id
+            JOIN departments AS d ON d.department_id = t.department_id
+            LEFT JOIN appointments AS a ON a.token_id = t.token_id
+            WHERE COALESCE(a.appointment_date, DATE(t.created_at)) = CURDATE()
+              AND t.status <> 'cancelled'
+            ORDER BY t.token_id DESC
+            LIMIT 100
+            """
+        )
+    else:
+        cursor.execute(
+            """
+            SELECT t.token_id, t.patient_id, t.doctor_id, t.department_id,
+                   t.status, p.full_name AS patient_name, d.department_name,
+                   DATE(t.created_at) AS appointment_date
+            FROM tokens AS t
+            JOIN patients AS p ON p.patient_id = t.patient_id
+            JOIN departments AS d ON d.department_id = t.department_id
+            WHERE t.created_at >= CURDATE()
+              AND t.created_at < CURDATE() + INTERVAL 1 DAY
+              AND t.status <> 'cancelled'
+            ORDER BY t.token_id DESC
+            LIMIT 100
+            """
+        )
     queue = cursor.fetchall()
     for record in queue:
         record["token"] = _queue_token_label(cursor, record["token_id"])
@@ -955,9 +1004,16 @@ def receptionist_login():
 def receptionist_dashboard():
     connection = None
     cursor = None
+    receptionist_profile = None
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
+        receptionist_profile = _read_receptionist_profile(
+            cursor, session.get("profile_id"), session.get("user_id")
+        )
+        if receptionist_profile is None:
+            app.logger.warning("Receptionist profile was not found for the authenticated account.")
+            return "Receptionist profile information could not be found.", 404
         stats, patients, doctors, queue = _receptionist_workspace_data(cursor)
     except RuntimeError as error:
         app.logger.warning("Receptionist dashboard database is not configured: %s", error)
@@ -975,10 +1031,14 @@ def receptionist_dashboard():
         if connection is not None:
             connection.close()
 
+    if receptionist_profile is None:
+        return "Receptionist profile information could not be loaded.", 503
+
     return render_template(
         "Receptionist/dashboard.html",
         receptionist_name=session.get("receptionist_name", "Ram"),
         receptionist_id=session.get("profile_id"),
+        receptionist_profile=receptionist_profile,
         stats=stats,
         patients=patients,
         doctors=doctors,
@@ -992,17 +1052,406 @@ def receptionist_dashboard():
     )
 
 
+def _read_receptionist_profile(cursor, employee_id, user_id):
+    cursor.execute(
+        """
+        SELECT employee_id, full_name, phone, designation, joining_date, address
+        FROM receptionist
+        WHERE employee_id = %s AND user_id = %s
+        LIMIT 1
+        """,
+        (employee_id, user_id),
+    )
+    return cursor.fetchone()
+
+
+@app.route("/receptionist/profile", methods=["POST"])
+@_role_required("Receptionist")
+def receptionist_profile_update():
+    if not _csrf_is_valid():
+        return jsonify(error="This form expired. Please reload the dashboard."), 400
+
+    form_data = {
+        "full_name": request.form.get("full_name", "").strip(),
+        "phone": request.form.get("phone", "").strip(),
+        "designation": request.form.get("designation", "").strip(),
+        "joining_date": request.form.get("joining_date", "").strip(),
+        "address": request.form.get("address", "").strip(),
+    }
+    if not form_data["full_name"] or len(form_data["full_name"]) > 100:
+        return jsonify(error="Enter an employee name of 1 to 100 characters."), 400
+    if len(form_data["phone"]) > 20 or (
+        form_data["phone"] and not re.fullmatch(r"[0-9+() -]{7,20}", form_data["phone"])
+    ):
+        return jsonify(error="Enter a valid phone number."), 400
+    if len(form_data["designation"]) > 100:
+        return jsonify(error="Designation must be 100 characters or fewer."), 400
+    if len(form_data["address"]) > 250:
+        return jsonify(error="Address must be 250 characters or fewer."), 400
+    try:
+        joining_date = (
+            date.fromisoformat(form_data["joining_date"])
+            if form_data["joining_date"]
+            else None
+        )
+    except ValueError:
+        return jsonify(error="Enter a valid joining date."), 400
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        employee_id = session.get("profile_id")
+        user_id = session.get("user_id")
+        current_profile = _read_receptionist_profile(cursor, employee_id, user_id)
+        if current_profile is None:
+            return jsonify(error="Receptionist profile information could not be found."), 404
+
+        cursor.execute(
+            """
+            UPDATE receptionist
+            SET full_name = %s, phone = %s, designation = %s,
+                joining_date = %s, address = %s
+            WHERE employee_id = %s AND user_id = %s
+            """,
+            (
+                form_data["full_name"],
+                form_data["phone"] or None,
+                form_data["designation"] or None,
+                joining_date,
+                form_data["address"] or None,
+                employee_id,
+                user_id,
+            ),
+        )
+        connection.commit()
+        profile = _read_receptionist_profile(cursor, employee_id, user_id)
+        if profile is None:
+            app.logger.error("Updated receptionist profile could not be reloaded.")
+            return jsonify(error="The saved profile could not be reloaded."), 500
+        if profile["joining_date"] is not None:
+            profile["joining_date"] = (
+                profile["joining_date"].isoformat()
+                if hasattr(profile["joining_date"], "isoformat")
+                else str(profile["joining_date"])
+            )
+        return jsonify(profile=profile)
+    except RuntimeError as error:
+        app.logger.warning("Receptionist profile schema is unavailable: %s", error)
+        return jsonify(error="Receptionist profile information is unavailable."), 503
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Receptionist profile update failed.")
+        return jsonify(error="Profile changes could not be saved."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/receptionist/api/appointments/patients")
+@_role_required("Receptionist")
+def receptionist_appointment_patients():
+    query = request.args.get("q", "").strip()
+    if len(query) < 2:
+        return jsonify(patients=[])
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        search = "%" + query + "%"
+        cursor.execute(
+            """
+            SELECT patient_id, full_name AS name, phone
+            FROM patients
+            WHERE full_name LIKE %s OR patient_id LIKE %s OR phone LIKE %s
+            ORDER BY full_name, patient_id
+            LIMIT 10
+            """,
+            (search, search, search),
+        )
+        return jsonify(patients=cursor.fetchall())
+    except (RuntimeError, mysql.connector.Error):
+        app.logger.exception("Receptionist appointment patient search failed.")
+        return jsonify(error="Patient search is temporarily unavailable."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/receptionist/api/appointments/departments")
+@_role_required("Receptionist")
+def receptionist_appointment_departments():
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT department_id, department_name
+            FROM departments
+            WHERE LOWER(TRIM(status)) = 'active'
+            ORDER BY department_name
+            """
+        )
+        return jsonify(departments=cursor.fetchall())
+    except (RuntimeError, mysql.connector.Error):
+        app.logger.exception("Appointment department list could not be loaded.")
+        return jsonify(error="Departments are temporarily unavailable."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/receptionist/api/appointments/doctors")
+@_role_required("Receptionist")
+def receptionist_appointment_doctors():
+    department_id = request.args.get("department_id", "").strip()
+    if not department_id.isdigit():
+        return jsonify(error="Select a valid department."), 400
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT department_id, department_name
+            FROM departments
+            WHERE department_id = %s AND LOWER(TRIM(status)) = 'active'
+            LIMIT 1
+            """,
+            (department_id,),
+        )
+        department_row = cursor.fetchone()
+        if department_row is None:
+            return jsonify(error="The selected department is not active."), 404
+
+        doctor_columns = _table_columns(cursor, "doctors")
+        doctor_name_column = next(
+            (column for column in ("doctor_name", "full_name", "name") if column in doctor_columns),
+            None,
+        )
+        if doctor_name_column is None:
+            raise RuntimeError("The doctors table has no doctor name column.")
+        availability_condition = _doctor_availability_condition(doctor_columns, "d")
+        conditions = []
+        values = []
+        if "department" in doctor_columns:
+            conditions.append("d.department = %s")
+            values.append(department_row["department_name"])
+        elif "department_id" in doctor_columns:
+            conditions.append("d.department_id = %s")
+            values.append(department_id)
+        else:
+            raise RuntimeError("The doctors table has no department relationship.")
+        if availability_condition:
+            conditions.append(availability_condition)
+        cursor.execute(
+            "SELECT d.doctor_id, d.`"
+            + doctor_name_column
+            + "` AS name FROM doctors AS d WHERE "
+            + " AND ".join(conditions)
+            + " ORDER BY name, d.doctor_id",
+            tuple(values),
+        )
+        return jsonify(doctors=cursor.fetchall())
+    except RuntimeError as error:
+        app.logger.warning("Appointment doctor list schema is unavailable: %s", error)
+        return jsonify(error="Doctors are temporarily unavailable."), 503
+    except mysql.connector.Error:
+        app.logger.exception("Appointment doctor list could not be loaded.")
+        return jsonify(error="Doctors are temporarily unavailable."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/receptionist/appointments", methods=["POST"])
+@_role_required("Receptionist")
+def receptionist_create_appointment():
+    if not _csrf_is_valid():
+        return jsonify(error="This form expired. Reload the dashboard and try again."), 400
+
+    patient_id = request.form.get("patient_id", "").strip()
+    patient_name = request.form.get("patient_name", "").strip()
+    department_id = request.form.get("department_id", "").strip()
+    doctor_id = request.form.get("doctor_id", "").strip()
+    service = request.form.get("service", "").strip()
+    appointment_date_value = request.form.get("appointment_date", "").strip()
+    if not all((patient_id, patient_name, department_id, doctor_id, service, appointment_date_value)):
+        return jsonify(error="Complete all required appointment fields."), 400
+    if not department_id.isdigit():
+        return jsonify(error="Select a valid department."), 400
+    try:
+        appointment_date = date.fromisoformat(appointment_date_value)
+    except ValueError:
+        return jsonify(error="Choose a valid appointment date."), 400
+    if appointment_date <= date.today():
+        return jsonify(error="Appointments must be booked for a future date."), 400
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        connection.start_transaction()
+        if not _table_exists(cursor, "appointments"):
+            return jsonify(
+                error="Appointment storage is not installed. Ask an administrator to apply the appointment migration."
+            ), 503
+        _require_transactional_tables(
+            cursor, ("patients", "departments", "doctors", "tokens", "appointments")
+        )
+
+        cursor.execute(
+            """
+            SELECT patient_id, full_name
+            FROM patients
+            WHERE patient_id = %s
+            LIMIT 1
+            FOR UPDATE
+            """,
+            (patient_id,),
+        )
+        patient = cursor.fetchone()
+        if patient is None or patient["full_name"] != patient_name:
+            connection.rollback()
+            return jsonify(error="Select a currently registered patient from the results."), 400
+
+        cursor.execute(
+            """
+            SELECT department_id, department_name
+            FROM departments
+            WHERE department_id = %s AND LOWER(TRIM(status)) = 'active'
+            LIMIT 1
+            FOR UPDATE
+            """,
+            (department_id,),
+        )
+        department_row = cursor.fetchone()
+        if department_row is None:
+            connection.rollback()
+            return jsonify(error="The selected department is no longer active."), 400
+        if service != department_row["department_name"]:
+            connection.rollback()
+            return jsonify(error="The service must match the selected department."), 400
+
+        doctor_columns = _table_columns(cursor, "doctors")
+        doctor_name_column = next(
+            (column for column in ("doctor_name", "full_name", "name") if column in doctor_columns),
+            None,
+        )
+        if doctor_name_column is None:
+            raise RuntimeError("The doctors table has no doctor name column.")
+        conditions = ["d.doctor_id = %s"]
+        values = [doctor_id]
+        if "department" in doctor_columns:
+            conditions.append("d.department = %s")
+            values.append(department_row["department_name"])
+        elif "department_id" in doctor_columns:
+            conditions.append("d.department_id = %s")
+            values.append(department_id)
+        else:
+            raise RuntimeError("The doctors table has no department relationship.")
+        availability_condition = _doctor_availability_condition(doctor_columns, "d")
+        if availability_condition:
+            conditions.append(availability_condition)
+        cursor.execute(
+            "SELECT d.doctor_id FROM doctors AS d WHERE "
+            + " AND ".join(conditions)
+            + " LIMIT 1 FOR UPDATE",
+            tuple(values),
+        )
+        if cursor.fetchone() is None:
+            connection.rollback()
+            return jsonify(error="Choose an available doctor in the selected department."), 400
+
+        cursor.execute(
+            """
+            INSERT INTO tokens (patient_id, department_id, doctor_id, status)
+            VALUES (%s, %s, %s, 'waiting')
+            """,
+            (patient_id, department_id, doctor_id),
+        )
+        token_id = cursor.lastrowid
+        cursor.execute(
+            """
+            INSERT INTO appointments (
+                patient_id, department_id, doctor_id, appointment_date,
+                status, token_id
+            )
+            VALUES (%s, %s, %s, %s, 'waiting', %s)
+            """,
+            (patient_id, department_id, doctor_id, appointment_date, token_id),
+        )
+        token_label = _queue_token_label(cursor, token_id)
+        connection.commit()
+        return jsonify(
+            status="ok",
+            token=token_label,
+            token_id=token_id,
+            appointment_date=appointment_date.isoformat(),
+            patient_name=patient["full_name"],
+            department=department_row["department_name"],
+        ), 201
+    except mysql.connector.IntegrityError as error:
+        if connection is not None:
+            connection.rollback()
+        if getattr(error, "errno", None) == 1062:
+            return jsonify(
+                error="This patient already has an active appointment with this doctor on that date."
+            ), 409
+        app.logger.exception("Appointment booking encountered a database constraint error.")
+        return jsonify(error="The appointment could not be saved."), 503
+    except RuntimeError as error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.warning("Appointment booking schema is unavailable: %s", error)
+        return jsonify(error="Appointment booking is temporarily unavailable."), 503
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Appointment booking failed.")
+        return jsonify(error="The appointment could not be saved. Please try again."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
 @app.route("/receptionist/register", methods=["GET", "POST"])
 @_role_required("Receptionist")
 def receptionist_register():
     if request.method == "GET":
         stats = {"total_patients": 0, "doctors_available": None, "patient_served": 0, "new_registration": 0}
         patients, doctors, queue = [], [], []
+        receptionist_profile = None
         connection = None
         cursor = None
         try:
             connection = get_db_connection()
             cursor = connection.cursor(dictionary=True)
+            receptionist_profile = _read_receptionist_profile(
+                cursor, session.get("profile_id"), session.get("user_id")
+            )
+            if receptionist_profile is None:
+                app.logger.warning("Receptionist profile was not found for the authenticated account.")
+                return "Receptionist profile information could not be found.", 404
             stats, patients, doctors, queue = _receptionist_workspace_data(cursor)
         except (RuntimeError, mysql.connector.Error):
             app.logger.exception("Receptionist registration dashboard data could not be loaded.")
@@ -1012,10 +1461,13 @@ def receptionist_register():
                 cursor.close()
             if connection is not None:
                 connection.close()
+        if receptionist_profile is None:
+            return "Receptionist profile information could not be loaded.", 503
         return render_template(
             "Receptionist/dashboard.html",
             receptionist_name=session.get("receptionist_name", "Ram"),
             receptionist_id=session.get("profile_id"),
+            receptionist_profile=receptionist_profile,
             stats=stats,
             patients=patients,
             doctors=doctors,
@@ -1330,6 +1782,286 @@ def doctor_dashboard():
     except mysql.connector.Error:
         app.logger.exception("Doctor profile query failed.")
         return "Doctor profile information is temporarily unavailable.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/doctor/api/queue")
+@_role_required("Doctor")
+def doctor_queue_data():
+    connection = None
+    cursor = None
+    doctor_id = session.get("profile_id")
+    status_labels = {
+        "waiting": "Waiting",
+        "called": "Waiting",
+        "in_consultation": "Serving",
+        "completed": "Completed",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled",
+    }
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        doctor_profile = _read_doctor_profile(cursor, doctor_id)
+        if doctor_profile is None:
+            return jsonify(error="Doctor profile information could not be found."), 404
+        cursor.execute(
+            """
+            SELECT token_prefix
+            FROM queue_settings
+            WHERE setting_id = %s
+            LIMIT 1
+            """,
+            (1,),
+        )
+        queue_settings = cursor.fetchone()
+        if queue_settings is None or not queue_settings.get("token_prefix"):
+            raise RuntimeError("The queue token prefix is not configured.")
+        token_prefix = queue_settings["token_prefix"].strip()
+
+        if _table_exists(cursor, "appointments"):
+            cursor.execute(
+                """
+                SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
+                       p.full_name AS patient_name, p.date_of_birth,
+                       dep.department_name,
+                       COALESCE(a.appointment_date, DATE(t.created_at)) AS appointment_date
+                FROM tokens AS t
+                INNER JOIN patients AS p ON p.patient_id = t.patient_id
+                INNER JOIN departments AS dep ON dep.department_id = t.department_id
+                LEFT JOIN appointments AS a ON a.token_id = t.token_id
+                WHERE t.doctor_id = %s
+                ORDER BY
+                    CASE WHEN t.status IN ('waiting', 'called', 'in_consultation')
+                         THEN 0 ELSE 1 END,
+                    appointment_date ASC, t.token_id ASC
+                LIMIT 500
+                """,
+                (doctor_id,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT t.token_id, t.patient_id, t.doctor_id, t.status,
+                       p.full_name AS patient_name, p.date_of_birth,
+                       dep.department_name,
+                       DATE(t.created_at) AS appointment_date
+                FROM tokens AS t
+                INNER JOIN patients AS p ON p.patient_id = t.patient_id
+                INNER JOIN departments AS dep ON dep.department_id = t.department_id
+                WHERE t.doctor_id = %s
+                ORDER BY
+                    CASE WHEN t.status IN ('waiting', 'called', 'in_consultation')
+                         THEN 0 ELSE 1 END,
+                    appointment_date ASC, t.token_id ASC
+                LIMIT 500
+                """,
+                (doctor_id,),
+            )
+        records = []
+        for row in cursor.fetchall():
+            status = row["status"]
+            appointment_day = row["appointment_date"]
+            if status not in status_labels or appointment_day is None:
+                app.logger.error("A doctor queue record contains invalid status or date data.")
+                return jsonify(error="Doctor queue data is temporarily unavailable."), 503
+            date_of_birth = row.get("date_of_birth")
+            records.append(
+                {
+                    "token_id": row["token_id"],
+                    "token": token_prefix + str(row["token_id"]).zfill(3),
+                    "patientId": row["patient_id"],
+                    "patientName": row["patient_name"] or "Patient",
+                    "department": row["department_name"],
+                    "service": row["department_name"],
+                    "doctor": doctor_profile["name"] or "",
+                    "date": appointment_day.isoformat(),
+                    "status": status_labels[status],
+                    "age": (
+                        _age_for_date_of_birth(date_of_birth)
+                        if date_of_birth is not None
+                        else None
+                    ),
+                }
+            )
+        return jsonify(status="ok", records=records)
+    except RuntimeError as error:
+        app.logger.warning("Doctor queue data is unavailable: %s", error)
+        return jsonify(error="Doctor queue data is temporarily unavailable."), 503
+    except mysql.connector.Error:
+        app.logger.exception("Doctor queue query failed.")
+        return jsonify(error="Doctor queue data is temporarily unavailable."), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/doctor/api/queue/<int:token_id>/action", methods=["POST"])
+@_role_required("Doctor")
+def doctor_queue_action(token_id):
+    if not _csrf_is_valid():
+        return jsonify(error="This form expired. Reload the dashboard and try again."), 400
+    action = request.form.get("action", "").strip().lower()
+    if action not in ("call", "complete"):
+        return jsonify(error="Unsupported queue action."), 400
+
+    connection = None
+    cursor = None
+    doctor_id = session.get("profile_id")
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        connection.start_transaction()
+        _require_transactional_tables(cursor, ("tokens",))
+        has_appointments = _table_exists(cursor, "appointments")
+        date_expression = (
+            "COALESCE(a.appointment_date, DATE(t.created_at))"
+            if has_appointments
+            else "DATE(t.created_at)"
+        )
+        appointment_join = (
+            " LEFT JOIN appointments AS a ON a.token_id = t.token_id"
+            if has_appointments
+            else ""
+        )
+
+        if action == "call":
+            cursor.execute(
+                """
+                SELECT t.token_id
+                FROM tokens AS t
+                """
+                + appointment_join
+                + f"""
+                WHERE t.doctor_id = %s
+                  AND {date_expression} = CURDATE()
+                  AND t.status = 'in_consultation'
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (doctor_id,),
+            )
+            if cursor.fetchone() is not None:
+                connection.rollback()
+                return jsonify(error="Complete the current consultation before calling another patient."), 409
+            cursor.execute(
+                """
+                SELECT t.token_id
+                FROM tokens AS t
+                """
+                + appointment_join
+                + f"""
+                WHERE t.doctor_id = %s
+                  AND {date_expression} = CURDATE()
+                  AND t.status IN ('waiting', 'called')
+                ORDER BY t.token_id
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (doctor_id,),
+            )
+            next_row = cursor.fetchone()
+            if next_row is None or next_row["token_id"] != token_id:
+                connection.rollback()
+                return jsonify(error="That token is no longer next in today's queue."), 409
+            cursor.execute(
+                """
+                UPDATE tokens
+                SET status = 'in_consultation'
+                WHERE token_id = %s AND doctor_id = %s
+                  AND status IN ('waiting', 'called')
+                """,
+                (token_id, doctor_id),
+            )
+            updated_rows = cursor.rowcount
+            message = "The next patient is now being served."
+        else:
+            cursor.execute(
+                """
+                SELECT t.token_id
+                FROM tokens AS t
+                """
+                + appointment_join
+                + f"""
+                WHERE t.token_id = %s
+                  AND t.doctor_id = %s
+                  AND {date_expression} = CURDATE()
+                  AND t.status = 'in_consultation'
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (token_id, doctor_id),
+            )
+            if cursor.fetchone() is None:
+                connection.rollback()
+                return jsonify(error="That token is not currently being served today."), 409
+            cursor.execute(
+                """
+                UPDATE tokens
+                SET status = 'completed'
+                WHERE token_id = %s AND doctor_id = %s
+                  AND status = 'in_consultation'
+                """,
+                (token_id, doctor_id),
+            )
+            updated_rows = cursor.rowcount
+            current_token = _queue_token_label(cursor, token_id)
+            cursor.execute(
+                """
+                SELECT t.token_id
+                FROM tokens AS t
+                """
+                + appointment_join
+                + f"""
+                WHERE t.doctor_id = %s
+                  AND {date_expression} = CURDATE()
+                  AND t.status IN ('waiting', 'called')
+                ORDER BY t.token_id
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (doctor_id,),
+            )
+            next_row = cursor.fetchone()
+            if next_row is not None:
+                cursor.execute(
+                    """
+                    UPDATE tokens
+                    SET status = 'in_consultation'
+                    WHERE token_id = %s AND doctor_id = %s
+                      AND status IN ('waiting', 'called')
+                    """,
+                    (next_row["token_id"], doctor_id),
+                )
+                if cursor.rowcount != 1:
+                    connection.rollback()
+                    return jsonify(error="The next queue token changed before it could be served."), 409
+                next_token = _queue_token_label(cursor, next_row["token_id"])
+                message = current_token + " completed. " + next_token + " is now being served."
+            else:
+                message = current_token + " consultation completed. No patients are waiting."
+
+        if updated_rows != 1:
+            connection.rollback()
+            return jsonify(error="The queue changed before this action could be saved."), 409
+        connection.commit()
+        return jsonify(status="ok", message=message)
+    except RuntimeError as error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.warning("Doctor queue action schema is unavailable: %s", error)
+        return jsonify(error="Queue actions are temporarily unavailable."), 503
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Doctor queue action failed.")
+        return jsonify(error="The queue action could not be saved."), 503
     finally:
         if cursor is not None:
             cursor.close()

@@ -24,7 +24,7 @@
         <h3>{{ card.department_name }}</h3>
         <div class="queue-dept-metrics">
             <div class="queue-metric"><span>Waiting</span><strong>{{ card.waiting_count }}</strong></div>
-            <div class="queue-metric"><span>Avg Wait</span><strong>{{ card.avg_wait_minutes }}m</strong></div>
+            <div class="queue-metric"><span>Avg Wait</span><strong>{% if card.avg_wait_minutes is not none %}{{ card.avg_wait_minutes }}m{% else %}—{% endif %}</strong></div>
             <div class="queue-metric"><span>Serving</span><strong>{{ card.currently_serving }}</strong></div>
             <div class="queue-metric"><span>Next Token</span><strong>{{ card.next_token }}</strong></div>
         </div>
@@ -120,4 +120,54 @@
     </div>
 </section>
 {% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const apiUrl = "{{ url_for('admin_api_queue_monitor') }}";
+    async function pollQueue() {
+        try {
+            const res = await fetch(apiUrl, { credentials: "same-origin", cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status === "ok" && window.location.pathname.endsWith("/queue-monitor")) {
+                // Keep page in sync only when user is not interacting with a modal
+                if (!document.querySelector("dialog[open]")) {
+                    const cards = document.querySelector("[data-queue-cards]");
+                    if (cards && Array.isArray(data.departments) && data.departments.length) {
+                        cards.replaceChildren();
+                        data.departments.forEach(function (card) {
+                            const article = document.createElement("article");
+                            article.className = "queue-dept-card";
+                            const h3 = document.createElement("h3");
+                            h3.textContent = card.department_name;
+                            const metrics = document.createElement("div");
+                            metrics.className = "queue-dept-metrics";
+                            [
+                                ["Waiting", String(card.waiting_count)],
+                                ["Avg Wait", String(card.avg_wait_minutes) + "m"],
+                                ["Serving", card.currently_serving],
+                                ["Next Token", card.next_token]
+                            ].forEach(function (pair) {
+                                const box = document.createElement("div");
+                                box.className = "queue-metric";
+                                const lbl = document.createElement("span");
+                                lbl.textContent = pair[0];
+                                const val = document.createElement("strong");
+                                val.textContent = pair[1];
+                                box.append(lbl, val);
+                                metrics.appendChild(box);
+                            });
+                            article.append(h3, metrics);
+                            cards.appendChild(article);
+                        });
+                    }
+                }
+            }
+        } catch (e) { /* silent backoff on disconnect */ }
+    }
+    window.setInterval(pollQueue, 15000);
+});
+</script>
 {% endblock %}

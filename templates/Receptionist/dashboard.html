@@ -97,10 +97,126 @@
         </section>
 
         <section class="page-section" data-page="records"><div class="page-heading"><div><p class="eyebrow">PATIENT MANAGEMENT</p><h1>Patient Record</h1></div></div><div class="data-card"><table><thead><tr><th>Patient ID</th><th>Name</th><th>Phone</th><th>District</th><th>Gender</th></tr></thead><tbody>{% for patient in patients %}<tr><td>{{ patient.patient_id }}</td><td>{{ patient.full_name }}</td><td>{{ patient.phone }}</td><td>{{ patient.district }}</td><td>{{ patient.gender or '—' }}</td></tr>{% else %}<tr><td colspan="5">No patient records found.</td></tr>{% endfor %}</tbody></table></div></section>
-        <section class="page-section" data-page="tokens"><div class="page-heading"><div><p class="eyebrow">QUEUE TOKEN</p><h1>Generate Token</h1></div></div><div class="data-card action-card"><p>Register a patient to automatically generate and associate a queue token.</p><a class="primary-action" href="{{ url_for('receptionist_register') }}">Register &amp; Generate Token</a></div></section>
+        <section class="page-section" data-page="tokens">
+            <div class="page-heading"><div><p class="eyebrow">APPOINTMENT BOOKING</p><h1>Generate Token</h1></div></div>
+            <section class="registration-card appointment-card">
+                <div class="card-heading">
+                    <div><h2>Appointment Details</h2><p>Fields marked with <span>*</span> are required.</p></div>
+                </div>
+                <div class="appointment-message" data-appointment-message role="alert" hidden></div>
+                <div class="appointment-success" data-appointment-success role="status" aria-live="polite" hidden></div>
+                <form id="receptionist-appointment-form" method="post" action="{{ url_for('receptionist_create_appointment') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-grid">
+                        <div class="field patient-lookup">
+                            <label for="appointment-patient-name">Patient Name *</label>
+                            <input id="appointment-patient-name" name="patient_name" type="text" maxlength="100"
+                                   autocomplete="off" aria-autocomplete="list"
+                                   aria-controls="appointment-patient-suggestions" aria-expanded="false"
+                                   placeholder="Search registered patients by name" required>
+                            <div id="appointment-patient-suggestions" class="patient-suggestions" role="listbox" hidden></div>
+                            <small class="patient-lookup-message" data-patient-lookup-message aria-live="polite" hidden></small>
+                            <a class="register-patient-link" data-register-patient-link href="{{ url_for('receptionist_register') }}" hidden>Register patient</a>
+                        </div>
+                        <div class="field">
+                            <label for="appointment-patient-id">Patient ID *</label>
+                            <input id="appointment-patient-id" name="patient_id" type="text" maxlength="10"
+                                   autocomplete="off" placeholder="Enter registered patient ID" required>
+                        </div>
+                        <div class="field">
+                            <label for="appointment-department">Department *</label>
+                            <select id="appointment-department" name="department_id" required>
+                                <option value="">Select department</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="appointment-service">Service *</label>
+                            <input id="appointment-service" name="service" type="text" readonly
+                                   placeholder="Select department first" required>
+                        </div>
+                        <div class="field">
+                            <label for="appointment-doctor">Preferred Doctor *</label>
+                            <select id="appointment-doctor" name="doctor_id" required disabled>
+                                <option value="">Select department first</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="appointment-date">Appointment Date *</label>
+                            <input id="appointment-date" name="appointment_date" type="date" required disabled>
+                            <small class="date-hint" data-appointment-date-hint>Select department first</small>
+                        </div>
+                    </div>
+                    <button class="primary-action submit-appointment" type="submit">
+                        <svg class="icon"><use href="#icon-ticket"></use></svg> Generate Token
+                    </button>
+                </form>
+            </section>
+        </section>
         <section class="page-section" data-page="doctors"><div class="page-heading"><div><p class="eyebrow">CLINICAL TEAM</p><h1>Available Doctors</h1>{% if stats.doctors_available is none %}<p class="page-subtitle">The database does not track doctor availability separately; the directory below lists registered doctors.</p>{% endif %}</div></div><div class="data-card"><table><thead><tr><th>Doctor ID</th><th>Name</th><th>Department</th></tr></thead><tbody>{% for doctor in doctors %}<tr><td>{{ doctor.doctor_id }}</td><td>{{ doctor.name or 'Not provided' }}</td><td>{{ doctor.department or 'Not provided' }}</td></tr>{% else %}<tr><td colspan="3">No doctor records found.</td></tr>{% endfor %}</tbody></table></div></section>
         <section class="page-section" data-page="queue"><div class="page-heading"><div><p class="eyebrow">LIVE QUEUE</p><h1>Manage Queue</h1></div></div><div class="data-card"><table><thead><tr><th>Token</th><th>Patient</th><th>Patient ID</th><th>Status</th></tr></thead><tbody>{% for item in queue %}<tr><td>{{ item.token }}</td><td>{{ item.patient_name }}</td><td>{{ item.patient_id }}</td><td>{{ item.status }}</td></tr>{% else %}<tr><td colspan="4">No queue records found.</td></tr>{% endfor %}</tbody></table></div></section>
-        <section class="page-section" data-page="profile"><div class="page-heading"><div><p class="eyebrow">ACCOUNT DETAILS</p><h1>My Profile</h1></div></div><div class="data-card profile-card"><span class="profile-avatar">{{ receptionist_name[:1] if receptionist_name else 'R' }}</span><div><strong>{{ receptionist_name or 'Receptionist' }}</strong><p>Receptionist ID: {{ receptionist_id or 'Not available' }}</p><p>Role: Receptionist</p></div></div></section>
+        <section class="page-section" data-page="profile">
+            {% set profile_name = receptionist_profile.full_name.strip() if receptionist_profile.full_name else '' %}
+            {% set name_parts = profile_name.split() %}
+            {% set profile_initials = ((name_parts[0][0] ~ name_parts[-1][0]) if name_parts|length > 1 else profile_name[:2])|upper %}
+            {% set profile_designation = receptionist_profile.designation or '' %}
+            <div class="page-heading profile-page-heading">
+                <h1>My Profile</h1>
+                <p>Manage your professional contact information.</p>
+            </div>
+            <form class="profile-card" data-receptionist-profile-form method="post" action="{{ url_for('receptionist_profile_update') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="profile-identity">
+                    <span class="profile-avatar" data-profile-avatar>{{ profile_initials or '—' }}</span>
+                    <div class="profile-identity-copy">
+                        <strong data-profile-name>{{ profile_name or 'Not provided' }}</strong>
+                        <p>Employee ID · <span data-profile-employee-id>{{ receptionist_profile.employee_id or 'Not provided' }}</span></p>
+                    </div>
+                    <span class="profile-designation" data-profile-designation>{{ profile_designation or 'Not provided' }}</span>
+                </div>
+                <div class="profile-divider"></div>
+                <div class="profile-details">
+                    <div class="profile-column">
+                        <div class="profile-detail">
+                            <label for="profile-full-name">Employee Name</label>
+                            <span class="profile-detail-value" data-profile-value="full_name">{{ receptionist_profile.full_name or 'Not provided' }}</span>
+                            <input id="profile-full-name" name="full_name" data-profile-input="full_name" value="{{ receptionist_profile.full_name or '' }}" maxlength="100" required hidden>
+                        </div>
+                        <div class="profile-detail">
+                            <label for="profile-designation-input">Designation</label>
+                            <span class="profile-detail-value" data-profile-value="designation">{{ profile_designation or 'Not provided' }}</span>
+                            <input id="profile-designation-input" name="designation" data-profile-input="designation" value="{{ profile_designation }}" maxlength="100" hidden>
+                        </div>
+                        <div class="profile-detail">
+                            <label for="profile-joining-date">Joining Date</label>
+                            <span class="profile-detail-value" data-profile-value="joining_date">{{ receptionist_profile.joining_date or 'Not provided' }}</span>
+                            <input id="profile-joining-date" name="joining_date" data-profile-input="joining_date" type="date" value="{{ receptionist_profile.joining_date or '' }}" hidden>
+                        </div>
+                        <div class="profile-detail">
+                            <label for="profile-address">Address</label>
+                            <span class="profile-detail-value" data-profile-value="address">{{ receptionist_profile.address or 'Not provided' }}</span>
+                            <textarea id="profile-address" name="address" data-profile-input="address" rows="3" maxlength="250" hidden>{{ receptionist_profile.address or '' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="profile-column">
+                        <div class="profile-detail">
+                            <label>Employee ID</label>
+                            <span class="profile-detail-value">{{ receptionist_profile.employee_id or 'Not provided' }}</span>
+                        </div>
+                        <div class="profile-detail">
+                            <label for="profile-phone">Phone</label>
+                            <span class="profile-detail-value" data-profile-value="phone">{{ receptionist_profile.phone or 'Not provided' }}</span>
+                            <input id="profile-phone" name="phone" data-profile-input="phone" type="tel" value="{{ receptionist_profile.phone or '' }}" maxlength="20" hidden>
+                        </div>
+                    </div>
+                </div>
+                <p class="profile-form-message" data-profile-message role="status" aria-live="polite" hidden></p>
+                <button class="primary-action profile-edit-button" type="submit" data-profile-edit-button>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
+                    <span>Edit Profile</span>
+                </button>
+            </form>
+            <footer class="profile-footer">© ANUKRAMA · Smart Hospital Queue Management System</footer>
+        </section>
     </main>
 </div>
 <script src="{{ url_for('static', filename='JavaScript/receptionist-dashboard.js') }}" defer></script>

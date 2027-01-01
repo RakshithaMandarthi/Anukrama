@@ -509,6 +509,18 @@ def _build_queue_monitor_data(cursor):
     doc_cols = _table_columns(cursor, "doctors") if _table_exists(cursor, "doctors") else set()
     doc_name_col = _first_col(doc_cols, DOCTOR_NAME_CANDIDATES)
     doc_expr = f"COALESCE(doc.`{doc_name_col}`, t.doctor_id)" if doc_name_col else "COALESCE(t.doctor_id, '—')"
+    has_appointments = _table_exists(cursor, "appointments")
+    appointment_join = (
+        "LEFT JOIN appointments AS a ON a.token_id = t.token_id"
+        if has_appointments
+        else ""
+    )
+    appointment_date = (
+        "COALESCE(a.appointment_date, DATE(t.created_at))"
+        if has_appointments
+        else "DATE(t.created_at)"
+    )
+    appointment_flag = "a.token_id IS NOT NULL" if has_appointments else "0"
 
     cursor.execute(
         f"""
@@ -516,13 +528,14 @@ def _build_queue_monitor_data(cursor):
                t.status, t.created_at,
                COALESCE(p.full_name, t.patient_id) AS patient_name,
                COALESCE(dep.department_name, 'Unassigned') AS department_name,
-               {doc_expr} AS doctor_name
+               {doc_expr} AS doctor_name,
+               {appointment_flag} AS is_appointment_booking
         FROM tokens AS t
         LEFT JOIN patients AS p ON p.patient_id = t.patient_id
         LEFT JOIN departments AS dep ON dep.department_id = t.department_id
         LEFT JOIN doctors AS doc ON doc.doctor_id = t.doctor_id
-        WHERE t.created_at >= CURDATE()
-          AND t.created_at < CURDATE() + INTERVAL 1 DAY
+        {appointment_join}
+        WHERE {appointment_date} = CURDATE()
         ORDER BY t.token_id ASC
         """
     )
@@ -533,7 +546,11 @@ def _build_queue_monitor_data(cursor):
         dept_id = row["department_id"]
         created_at = row.get("created_at")
         wait_min = None
-        if created_at and row["status"] in ("waiting", "called", "in_consultation"):
+        if (
+            not row["is_appointment_booking"]
+            and created_at
+            and row["status"] in ("waiting", "called", "in_consultation")
+        ):
             wait_min = max(0, int((now - created_at).total_seconds() // 60))
         item = {
             "token_id": row["token_id"],
@@ -559,7 +576,7 @@ def _build_queue_monitor_data(cursor):
         serving = [r for r in d_rows if r["status"] == "in_consultation"]
         called = [r for r in d_rows if r["status"] == "called"]
         wait_vals = [r["waiting_minutes"] for r in waiting if r["waiting_minutes"] is not None]
-        avg_wait = round(sum(wait_vals) / len(wait_vals)) if wait_vals else 0
+        avg_wait = round(sum(wait_vals) / len(wait_vals)) if wait_vals else None
         next_tok = called[0]["token_label"] if called else (waiting[0]["token_label"] if waiting else "—")
         cards.append({
             "department_id": did,
