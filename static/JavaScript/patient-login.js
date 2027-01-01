@@ -1,19 +1,17 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const toggle = document.querySelector("[data-password-toggle]");
-    const password = document.getElementById("password");
+    document.querySelectorAll("[data-password-toggle]").forEach(function (toggle) {
+        const passwordWrap = toggle.closest(".password-wrap");
+        const password = passwordWrap && passwordWrap.querySelector('input[name="password"]');
+        if (!password) return;
 
-    if (!toggle || !password) {
-        return;
-    }
-
-    toggle.addEventListener("click", function () {
-        const shouldShow = password.type === "password";
-        password.type = shouldShow ? "text" : "password";
-        const label = toggle.querySelector("[data-password-toggle-label]");
-        if (label) label.textContent = shouldShow ? "Hide" : "Show";
-        else toggle.textContent = shouldShow ? "Hide" : "Show";
-        toggle.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
-        toggle.setAttribute("aria-pressed", String(shouldShow));
+        toggle.addEventListener("click", function () {
+            const shouldShow = password.type === "password";
+            password.type = shouldShow ? "text" : "password";
+            toggle.querySelector(".eye-icon").hidden = shouldShow;
+            toggle.querySelector(".eye-off-icon").hidden = !shouldShow;
+            toggle.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
+            toggle.setAttribute("aria-pressed", String(shouldShow));
+        });
     });
 
     const doctorForm = document.querySelector("[data-doctor-login-form]");

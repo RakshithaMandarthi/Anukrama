@@ -78,6 +78,26 @@ a { color: inherit; text-decoration: none; }
 .login-card { max-width: 470px; padding: clamp(27px, 5vw, 42px); }
 
 .login-brand { display: flex; justify-content: center; margin-bottom: 19px; }
+.patient-login-page .patient-welcome-icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 15px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #dcecff;
+}
+.patient-login-page .patient-welcome-icon svg {
+    width: 46px;
+    height: 46px;
+    animation: patient-icon-enter .55s cubic-bezier(.2, .7, .25, 1) both;
+}
+.patient-login-page .patient-head,
+.patient-login-page .patient-body { fill: #0752ae; }
+.patient-login-page .patient-face,
+.patient-login-page .patient-gown { fill: #fff; }
+.patient-login-page .patient-cross { fill: #0752ae; }
 .auth-eyebrow, .register-intro .eyebrow { margin: 0 0 9px; color: var(--blue-dark); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 .auth-card h1, .register-intro h1 { margin: 0; color: #173650; font: 800 clamp(28px, 4vw, 36px)/1.18 "Manrope", sans-serif; letter-spacing: -.04em; }
 .patient-tagline {
@@ -123,7 +143,11 @@ a { color: inherit; text-decoration: none; }
 .password-wrap input { padding-right: 68px; }
 .patient-auth-page .password-wrap input[type="password"]::-ms-reveal,
 .patient-auth-page .password-wrap input[type="password"]::-ms-clear { display: none; }
-.password-toggle { position: absolute; top: 50%; right: 12px; padding: 5px; transform: translateY(-50%); border: 0; background: transparent; color: var(--blue-dark); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.password-toggle { position: absolute; top: 50%; right: 12px; display: grid; width: 32px; height: 32px; padding: 5px; transform: translateY(-50%); place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--blue-dark); cursor: pointer; }
+.password-toggle:hover { background: rgba(8, 116, 159, .08); }
+.password-toggle:focus-visible { outline: 2px solid var(--blue-dark); outline-offset: 1px; }
+.password-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle svg[hidden] { display: none; }
 
 .auth-button, .submit-button {
     display: flex;
@@ -256,6 +280,11 @@ a { color: inherit; text-decoration: none; }
 .auth-footer { color: rgba(244, 250, 255, .88); text-align: center; font-size: 10px; }
 
 @keyframes card-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes patient-icon-enter {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }

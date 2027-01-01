@@ -193,7 +193,7 @@ body.receptionist-login-page {
 .password-visibility:hover { color: #315cb5; background: #edf3fb; }
 .password-visibility:focus-visible { outline: 2px solid #4c80d4; outline-offset: 1px; }
 .password-visibility svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.password-visibility.is-visible::after { position: absolute; width: 22px; height: 1.5px; transform: rotate(-42deg); border-radius: 2px; background: currentColor; content: ""; }
+.password-visibility svg[hidden] { display: none; }
 
 .login-button {
     width: 100%;

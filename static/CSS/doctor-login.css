@@ -48,7 +48,10 @@ a { color: inherit; text-decoration: none; }
 .auth-form input::placeholder { color: #9aabb0; }
 .password-wrap { position: relative; }
 .password-wrap input { padding-right: 68px; }
-.password-toggle { position: absolute; top: 50%; right: 12px; padding: 5px; transform: translateY(-50%); border: 0; color: var(--teal-dark); background: transparent; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.password-toggle { position: absolute; top: 50%; right: 12px; display: grid; width: 32px; height: 32px; padding: 5px; transform: translateY(-50%); place-items: center; border: 0; border-radius: 6px; color: var(--teal-dark); background: transparent; cursor: pointer; }
+.password-toggle:hover { background: #0e8b8212; }
+.password-toggle:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+.password-toggle svg[hidden] { display: none; }
 .doctor-login-shell .password-wrap input[type="password"]::-ms-reveal,
 .doctor-login-shell .password-wrap input[type="password"]::-ms-clear { display: none; }
 
@@ -396,13 +399,12 @@ a { color: inherit; text-decoration: none; }
 .doctor-login-shell .auth-form input::placeholder { color: #6b86b0; }
 .doctor-login-shell .password-wrap input { padding-right: 82px; }
 .doctor-login-shell .password-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    display: grid;
     right: 13px;
     color: #31588f;
-    font-size: 11px;
 }
+.doctor-login-shell .password-toggle:hover { background: #31588f12; }
+.doctor-login-shell .password-toggle:focus-visible { outline-color: #31588f; }
 .doctor-login-shell .password-toggle svg {
     width: 18px;
     height: 18px;

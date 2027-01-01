@@ -24,6 +24,15 @@
             <div class="login-brand">
                 {% include "_branding.html" %}
             </div>
+            <div class="welcome-icon patient-welcome-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                    <circle class="patient-head" cx="32" cy="19" r="11"/>
+                    <path class="patient-face" d="M24 20c1 6.5 3.8 10 8 10s7-3.5 8-10l-2-7-6-2-6 2Z"/>
+                    <path class="patient-body" d="M12 56v-5c0-11 9-20 20-20s20 9 20 20v5H12Z"/>
+                    <path class="patient-gown" d="m23 34 9 9 9-9 5 5-4.5 17h-19L18 39Z"/>
+                    <path class="patient-cross" d="M30 46h4v3h3v4h-3v3h-4v-3h-3v-4h3Z"/>
+                </svg>
+            </div>
             <p class="auth-eyebrow">Patient portal</p>
             <h1>Patient Login</h1>
             <p class="auth-intro">Welcome back! Please login to continue.</p>
@@ -51,7 +60,10 @@
                         <input id="password" name="password" type="password" inputmode="numeric"
                                placeholder="Enter your password" autocomplete="off" required>
                         <button class="password-toggle" type="button" data-password-toggle
-                                aria-label="Show password" aria-pressed="false">Show</button>
+                                aria-label="Show password" aria-pressed="false">
+                            <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="eye-off-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a15.3 15.3 0 0 1-4 4.5M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4-.8"/></svg>
+                        </button>
                     </div>
                     <small class="field-help">Use the phone number you provided during registration as your password.</small>
                 </div>

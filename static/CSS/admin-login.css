@@ -78,6 +78,28 @@
     backdrop-filter: blur(8px);
 }
 
+.admin-login-shell .login-card-logo { margin-bottom: 19px; }
+.admin-login-shell .welcome-icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 15px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #dcecff;
+}
+.admin-login-shell .welcome-icon svg {
+    width: 46px;
+    height: 46px;
+    animation: role-icon-enter .55s cubic-bezier(.2, .7, .25, 1) both;
+}
+.admin-login-shell .admin-head,
+.admin-login-shell .admin-body { fill: #0752ae; }
+.admin-login-shell .admin-face,
+.admin-login-shell .admin-shirt { fill: #fff; }
+.admin-login-shell .admin-tie { fill: #0752ae; }
+
 .admin-login-shell .auth-card h2 {
     color: #102f70;
     text-align: center;
@@ -113,6 +135,11 @@
     text-shadow: 0 1px 5px rgba(10, 39, 77, .7);
 }
 
+@keyframes role-icon-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .login-back-home {
     position: fixed;
     top: auto;
@@ -135,8 +162,13 @@
 
 .login-back-home:hover { transform: translateY(-1px); background: #fff; }
 .login-back-home svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin-login-shell .password-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .admin-login-shell .password-wrap input[type="password"]::-ms-reveal,
 .admin-login-shell .password-wrap input[type="password"]::-ms-clear { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-login-shell .welcome-icon svg { animation: none; }
+}
 
 @media (max-width: 760px) {
     .admin-login-shell .doctor-aside {
