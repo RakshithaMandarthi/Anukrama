@@ -125,7 +125,7 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const apiUrl = "{{ url_for('admin_api_queue_monitor') }}";
+    const apiUrl = "{{ url_for('admin_queue_monitor') }}";
     async function pollQueue() {
         try {
             const res = await fetch(apiUrl, { credentials: "same-origin", cache: "no-store" });
