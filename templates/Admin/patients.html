@@ -53,7 +53,7 @@
                 <svg class="icon icon-sm"><use href="#lucide-trash-2"></use></svg>
                 <span>Delete</span>
             </button>
-            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_patients', q=q, gender=gender, department=dept_filter, reg_date=reg_date, page=page) }}">
+            <a class="btn btn-outline btn-sm" href="{{ url_for('admin_patients', q=q, gender=gender, reg_date=reg_date, page=page) }}">
                 <svg class="icon icon-sm"><use href="#lucide-arrow-left"></use></svg>
                 <span>Back</span>
             </a>
@@ -67,15 +67,12 @@
             <div class="detail-item"><dt>Age</dt><dd>{% if selected_patient.date_of_birth %}{{ age_for_patient(selected_patient.date_of_birth) }} years{% else %}Not provided{% endif %}</dd></div>
             <div class="detail-item"><dt>Gender</dt><dd>{{ selected_patient.gender or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Phone Number</dt><dd>{{ selected_patient.phone or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Email</dt><dd>{{ selected_patient.email or ('Not provided' if has_email else 'Not tracked in current schema') }}</dd></div>
             <div class="detail-item"><dt>District</dt><dd>{{ selected_patient.district or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>PIN Code</dt><dd>{{ selected_patient.pincode or 'Not provided' }}</dd></div>
             <div class="detail-item detail-full"><dt>Address</dt><dd>{{ selected_patient.address or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Guardian Name</dt><dd>{{ selected_patient.guardian_name or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Guardian Phone</dt><dd>{{ selected_patient.guardian_phone or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Registration Date</dt><dd>{{ selected_patient.registration_date.strftime('%d %b %Y, %I:%M %p') if selected_patient.registration_date else 'Not available' }}</dd></div>
-            <div class="detail-item"><dt>Assigned Department</dt><dd>{{ selected_patient.department_name or 'Not assigned' }}</dd></div>
-            <div class="detail-item"><dt>Assigned Doctor</dt><dd>{{ selected_patient.doctor_name or 'Not assigned' }}</dd></div>
             <div class="detail-item"><dt>Account Status</dt><dd><span class="badge badge-success">Active</span></dd></div>
         </dl>
     </div>
@@ -140,12 +137,6 @@
                         <label for="ep-phone">Phone Number <span class="req">*</span></label>
                         <input id="ep-phone" name="phone" type="tel" class="form-control" pattern="[6-9][0-9]{9}" maxlength="10" required value="{{ selected_patient.phone or '' }}">
                     </div>
-                    {% if has_email %}
-                    <div class="form-group">
-                        <label for="ep-email">Email</label>
-                        <input id="ep-email" name="email" type="email" class="form-control" maxlength="254" value="{{ selected_patient.email or '' }}">
-                    </div>
-                    {% endif %}
                     <div class="form-group form-group-full">
                         <label for="ep-address">Address <span class="req">*</span></label>
                         <textarea id="ep-address" name="address" class="form-control" maxlength="150" required>{{ selected_patient.address or '' }}</textarea>
@@ -183,12 +174,6 @@
             <svg class="icon"><use href="#lucide-search"></use></svg>
             <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search Patient Name, ID or Phone" data-table-search="#patients-tbody">
         </div>
-        <select class="form-control" name="department" aria-label="Filter by department">
-            <option value="">All Departments</option>
-            {% for d in departments %}
-            <option value="{{ d.department_id }}" {% if dept_filter == (d.department_id|string) %}selected{% endif %}>{{ d.department_name }}</option>
-            {% endfor %}
-        </select>
         <button class="btn btn-primary" type="submit">Apply</button>
         <a class="btn btn-outline" href="{{ url_for('admin_patients') }}">Reset</a>
     </form>
@@ -201,7 +186,6 @@
                     <th>Patient Name</th>
                     <th>Gender</th>
                     <th>Phone</th>
-                    <th>Department</th>
                     <th>Registration Date</th>
                     <th>Actions</th>
                 </tr>
@@ -213,11 +197,10 @@
                     <td><strong>{{ patient.full_name }}</strong></td>
                     <td>{{ patient.gender or '—' }}</td>
                     <td>{{ patient.phone or '—' }}</td>
-                    <td>{{ patient.department_name or '—' }}</td>
                     <td>{{ patient.registration_date.strftime('%d %b %Y') if patient.registration_date else '—' }}</td>
                     <td>
                         <div class="action-group">
-                            <a class="icon-action" title="View Details" href="{{ url_for('admin_patients', patient=patient.patient_id, q=q, gender=gender, department=dept_filter, reg_date=reg_date, page=page) }}">
+                            <a class="icon-action" title="View Details" href="{{ url_for('admin_patients', patient=patient.patient_id, q=q, gender=gender, reg_date=reg_date, page=page) }}">
                                 <svg class="icon icon-sm"><use href="#lucide-eye"></use></svg>
                             </a>
                             <button class="icon-action danger" type="button" title="Delete Patient"
@@ -232,7 +215,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7">
+                    <td colspan="6">
                         <div class="empty-state">
                             <div class="empty-icon"><svg class="icon"><use href="#lucide-users"></use></svg></div>
                             <h3>No patient records found</h3>
@@ -249,13 +232,13 @@
     <div class="pagination">
         <span>Page {{ page }} of {{ total_pages }} ({{ total_rows }} records)</span>
         <div class="pagination-links">
-            <a class="page-btn{% if page <= 1 %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page-1, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">Prev</a>
+            <a class="page-btn{% if page <= 1 %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page-1, q=q, gender=gender, reg_date=reg_date) }}">Prev</a>
             {% for p in range(1, total_pages + 1) %}
                 {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
-                    <a class="page-btn{% if p == page %} is-active{% endif %}" href="{{ url_for('admin_patients', page=p, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">{{ p }}</a>
+                    <a class="page-btn{% if p == page %} is-active{% endif %}" href="{{ url_for('admin_patients', page=p, q=q, gender=gender, reg_date=reg_date) }}">{{ p }}</a>
                 {% endif %}
             {% endfor %}
-            <a class="page-btn{% if page >= total_pages %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page+1, q=q, gender=gender, department=dept_filter, reg_date=reg_date) }}">Next</a>
+            <a class="page-btn{% if page >= total_pages %} is-disabled{% endif %}" href="{{ url_for('admin_patients', page=page+1, q=q, gender=gender, reg_date=reg_date) }}">Next</a>
         </div>
     </div>
     {% endif %}

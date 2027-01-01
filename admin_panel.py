@@ -26,7 +26,6 @@ from werkzeug.security import generate_password_hash
 
 PHONE_PATTERN = re.compile(r"^[6-9][0-9]{9}$")
 PINCODE_PATTERN = re.compile(r"^[1-9][0-9]{5}$")
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 TOKEN_STATUS_OPTIONS = (
     ("waiting", "Waiting"),
@@ -351,6 +350,11 @@ def _doctor_rows(cursor):
     else:
         select_parts.append("'' AS department_name")
         dep_join = ""
+    select_parts.append(
+        "COALESCE(NULLIF(TRIM(d.`department`), ''), '') AS department"
+        if "department" in cols
+        else "NULL AS department"
+    )
     for opt in (
         "specialization", "qualification", "experience", "phone", "email",
         "gender", "date_of_birth", "consultation_fees", "available_days",
@@ -401,7 +405,11 @@ def _department_rows(cursor):
     select_parts.append("d.description" if "description" in cols else "NULL AS description")
     select_parts.append("d.icon" if "icon" in cols else "NULL AS icon")
     select_parts.append(f"d.`{status_col}` AS status_raw" if status_col else "NULL AS status_raw")
-    cursor.execute(f"SELECT {', '.join(select_parts)} FROM departments AS d ORDER BY d.department_name")
+    cursor.execute(
+        f"SELECT {', '.join(select_parts)} FROM departments AS d "
+        "ORDER BY CAST(REPLACE(UPPER(CAST(d.department_id AS CHAR)), 'DEP', '') AS UNSIGNED), "
+        "d.department_id"
+    )
     rows = cursor.fetchall()
 
     doc_counts = {}
@@ -698,7 +706,6 @@ def register_admin_routes(app, get_db_connection, role_required):
     def admin_patients():
         q = request.args.get("q", "").strip()
         gender = request.args.get("gender", "").strip()
-        dept_filter = request.args.get("department", "").strip()
         reg_date = request.args.get("reg_date", "").strip()
         selected_id = request.args.get("patient", "").strip().upper()
         try:
@@ -712,17 +719,11 @@ def register_admin_routes(app, get_db_connection, role_required):
         patients = []
         total_rows = 0
         total_pages = 1
-        departments = []
         selected_patient = None
         patient_history = []
-        has_email = False
 
         try:
             if cursor is not None and _table_exists(cursor, "patients"):
-                p_cols = _table_columns(cursor, "patients")
-                has_email = "email" in p_cols
-                departments, _ = _department_rows(cursor)
-
                 cursor.execute("SELECT COUNT(*) AS c FROM patients")
                 stats["total"] = cursor.fetchone()["c"]
                 stats["active"] = stats["total"]
@@ -743,9 +744,6 @@ def register_admin_routes(app, get_db_connection, role_required):
                     pat = f"%{q}%"
                     sub = ["p.patient_id LIKE %s", "p.full_name LIKE %s", "p.phone LIKE %s"]
                     params.extend([pat, pat, pat])
-                    if has_email:
-                        sub.append("p.email LIKE %s")
-                        params.append(pat)
                     where.append("(" + " OR ".join(sub) + ")")
                 if gender in ("Male", "Female", "Other"):
                     where.append("p.gender = %s")
@@ -757,12 +755,6 @@ def register_admin_routes(app, get_db_connection, role_required):
                         params.append(reg_date)
                     except ValueError:
                         reg_date = ""
-                if dept_filter and dept_filter.isdigit() and _table_exists(cursor, "tokens"):
-                    where.append(
-                        "EXISTS (SELECT 1 FROM tokens AS tf WHERE tf.patient_id = p.patient_id AND tf.department_id = %s)"
-                    )
-                    params.append(int(dept_filter))
-
                 where_sql = (" WHERE " + " AND ".join(where)) if where else ""
                 cursor.execute(
                     f"""
@@ -778,30 +770,11 @@ def register_admin_routes(app, get_db_connection, role_required):
                 page = min(page, total_pages)
                 offset = (page - 1) * per_page
 
-                email_expr = "p.email" if has_email else "NULL AS email"
-                dept_expr = "'' AS department_name"
-                doc_expr = "'' AS doctor_name"
-                if _table_exists(cursor, "tokens"):
-                    dept_expr = (
-                        "(SELECT d2.department_name FROM tokens AS t2 "
-                        "LEFT JOIN departments AS d2 ON d2.department_id = t2.department_id "
-                        "WHERE t2.patient_id = p.patient_id ORDER BY t2.token_id DESC LIMIT 1) AS department_name"
-                    )
-                    doc_cols = _table_columns(cursor, "doctors") if _table_exists(cursor, "doctors") else set()
-                    dname_col = _first_col(doc_cols, DOCTOR_NAME_CANDIDATES)
-                    dlabel = f"COALESCE(doc2.`{dname_col}`, doc2.doctor_id)" if dname_col else "doc2.doctor_id"
-                    doc_expr = (
-                        f"(SELECT {dlabel} FROM tokens AS t3 "
-                        "LEFT JOIN doctors AS doc2 ON doc2.doctor_id = t3.doctor_id "
-                        "WHERE t3.patient_id = p.patient_id ORDER BY t3.token_id DESC LIMIT 1) AS doctor_name"
-                    )
-
                 cursor.execute(
                     f"""
                     SELECT p.patient_id, p.full_name, p.date_of_birth, p.gender, p.phone,
-                           {email_expr}, p.address, p.district, p.pincode,
-                           p.guardian_name, p.guardian_phone, u.created_at AS registration_date,
-                           {dept_expr}, {doc_expr}
+                           p.address, p.district, p.pincode,
+                           p.guardian_name, p.guardian_phone, u.created_at AS registration_date
                     FROM patients AS p
                     LEFT JOIN users AS u ON u.user_id = p.user_id
                     {where_sql}
@@ -816,9 +789,8 @@ def register_admin_routes(app, get_db_connection, role_required):
                     cursor.execute(
                         f"""
                         SELECT p.patient_id, p.user_id, p.full_name, p.date_of_birth, p.gender, p.phone,
-                               {email_expr}, p.address, p.district, p.pincode,
-                               p.guardian_name, p.guardian_phone, u.created_at AS registration_date,
-                               {dept_expr}, {doc_expr}
+                               p.address, p.district, p.pincode,
+                               p.guardian_name, p.guardian_phone, u.created_at AS registration_date
                         FROM patients AS p
                         LEFT JOIN users AS u ON u.user_id = p.user_id
                         WHERE p.patient_id = %s
@@ -862,13 +834,10 @@ def register_admin_routes(app, get_db_connection, role_required):
             db_error=db_err,
             stats=stats,
             patients=patients,
-            departments=departments,
             selected_patient=selected_patient,
             patient_history=patient_history,
-            has_email=has_email,
             q=q,
             gender=gender,
-            dept_filter=dept_filter,
             reg_date=reg_date,
             page=page,
             total_pages=total_pages,
@@ -888,7 +857,6 @@ def register_admin_routes(app, get_db_connection, role_required):
         dob_str = request.form.get("date_of_birth", "").strip()
         gender = request.form.get("gender", "").strip()
         phone = request.form.get("phone", "").strip()
-        email = request.form.get("email", "").strip()
         address = request.form.get("address", "").strip()
         district = request.form.get("district", "").strip()
         pincode = request.form.get("pincode", "").strip()
@@ -909,8 +877,6 @@ def register_admin_routes(app, get_db_connection, role_required):
             errors.append("Select a valid gender.")
         if not PHONE_PATTERN.fullmatch(phone):
             errors.append("Enter a valid 10-digit Indian mobile number.")
-        if email and not EMAIL_PATTERN.fullmatch(email):
-            errors.append("Enter a valid email address.")
         if not address or len(address) > 150:
             errors.append("Address must be between 1 and 150 characters.")
         if pincode and not PINCODE_PATTERN.fullmatch(pincode):
@@ -927,7 +893,6 @@ def register_admin_routes(app, get_db_connection, role_required):
             flash(db_err, "error")
             return redirect(url_for("admin_patients", patient=patient_id))
         try:
-            p_cols = _table_columns(cursor, "patients")
             set_clauses = [
                 "full_name = %s",
                 "date_of_birth = %s",
@@ -944,16 +909,13 @@ def register_admin_routes(app, get_db_connection, role_required):
                 district or None, pincode or None,
                 guardian_name or None, guardian_phone or None,
             ]
-            if "email" in p_cols:
-                set_clauses.append("email = %s")
-                params.append(email or None)
             params.append(patient_id)
             cursor.execute(f"UPDATE patients SET {', '.join(set_clauses)} WHERE patient_id = %s", tuple(params))
             conn.commit()
             flash(f"Patient {patient_id} updated successfully.", "success")
         except mysql.connector.IntegrityError:
             conn.rollback()
-            flash("Update failed because the email or value conflicts with another record.", "error")
+            flash("Update failed because the value conflicts with an existing record.", "error")
         except mysql.connector.Error:
             conn.rollback()
             app.logger.exception("Admin patient update failed.")
@@ -1138,11 +1100,7 @@ def register_admin_routes(app, get_db_connection, role_required):
             if "department_id" in doc_cols and department_id.isdigit():
                 insert_cols.append("department_id")
                 insert_vals.append(int(department_id))
-            for field in (
-                "specialization", "qualification", "experience", "phone", "email",
-                "gender", "date_of_birth", "consultation_fees", "available_days",
-                "available_time",
-            ):
+            for field in ("qualification", "experience", "phone"):
                 val = request.form.get(field, "").strip()
                 column = _first_col(
                     doc_cols,
@@ -1200,7 +1158,7 @@ def register_admin_routes(app, get_db_connection, role_required):
             if "department_id" in doc_cols and request.form.get("department_id", "").isdigit():
                 updates.append("department_id = %s")
                 params.append(int(request.form.get("department_id")))
-            for field in ("specialization", "qualification", "experience", "phone", "email", "gender", "consultation_fees", "available_days", "available_time"):
+            for field in ("qualification", "experience", "phone"):
                 column = _first_col(
                     doc_cols,
                     DOCTOR_OPTIONAL_COLUMN_CANDIDATES.get(field, (field,)),
@@ -1208,11 +1166,6 @@ def register_admin_routes(app, get_db_connection, role_required):
                 if column and field in request.form:
                     updates.append(f"`{column}` = %s")
                     params.append(request.form.get(field, "").strip() or None)
-            avail_col = _first_col(doc_cols, DOCTOR_AVAIL_CANDIDATES)
-            if avail_col and "availability" in request.form:
-                raw_a = request.form.get("availability", "Available")
-                updates.append(f"`{avail_col}` = %s")
-                params.append(1 if avail_col in ("is_available", "available") and raw_a == "Available" else (0 if avail_col in ("is_available", "available") else raw_a))
             status_col = _first_col(doc_cols, DOCTOR_STATUS_CANDIDATES)
             if status_col and "status" in request.form:
                 raw_s = request.form.get("status", "Active")
@@ -1332,9 +1285,6 @@ def register_admin_routes(app, get_db_connection, role_required):
             return redirect(url_for("admin_receptionists"))
         employee_id = request.form.get("employee_id", "").strip().upper()
         password = request.form.get("password", "")
-        if not employee_id:
-            flash("Employee ID is required.", "error")
-            return redirect(url_for("admin_receptionists"))
         if not password or len(password) < 6:
             flash("Password must be at least 6 characters.", "error")
             return redirect(url_for("admin_receptionists"))
@@ -1345,6 +1295,15 @@ def register_admin_routes(app, get_db_connection, role_required):
         try:
             conn.start_transaction()
             recep_cols = _table_columns(cursor, "receptionist")
+            if not employee_id:
+                cursor.execute(
+                    "SELECT employee_id FROM receptionist WHERE employee_id REGEXP '^REC[0-9]+$'"
+                )
+                numbers = [
+                    int(row["employee_id"][3:])
+                    for row in cursor.fetchall()
+                ]
+                employee_id = f"REC{max(numbers, default=0) + 1:03d}"
             cursor.execute(
                 "INSERT INTO users (role_name, created_at, password_hash) VALUES (%s, %s, %s)",
                 ("Receptionist", datetime.now(), generate_password_hash(password)),
@@ -1356,7 +1315,7 @@ def register_admin_routes(app, get_db_connection, role_required):
             if name_col and request.form.get("full_name", "").strip():
                 cols.append(name_col)
                 vals.append(request.form.get("full_name", "").strip())
-            for opt in ("gender", "phone", "email", "address", "shift"):
+            for opt in ("gender", "phone", "address"):
                 val = request.form.get(opt, "").strip()
                 if opt in recep_cols and val:
                     cols.append(opt)
@@ -1827,22 +1786,6 @@ def register_admin_routes(app, get_db_connection, role_required):
             db_error=db_err,
             dept_cards=dept_cards,
         )
-
-    @app.route("/admin/api/queue-monitor")
-    def admin_api_queue_monitor():
-        if session.get("role") != "Admin":
-            return jsonify(status="error", message="Authentication required."), 401
-        conn, cursor, db_err = _open_db(get_db_connection, app)
-        if db_err:
-            return jsonify(status="error", message=db_err, departments=[]), 503
-        try:
-            dept_cards, _ = _build_queue_monitor_data(cursor)
-            return jsonify(status="ok", departments=dept_cards, refreshed_at=datetime.now().strftime("%I:%M:%S %p"))
-        except mysql.connector.Error:
-            app.logger.exception("Admin queue monitor API failed.")
-            return jsonify(status="error", message="Could not refresh queue data.", departments=[]), 503
-        finally:
-            _close_db(conn, cursor)
 
     @app.route("/admin/queue-monitor/<int:token_id>/action", methods=["POST"])
     @role_required("Admin")

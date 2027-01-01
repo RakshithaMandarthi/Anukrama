@@ -42,7 +42,7 @@
             <div>
                 <p class="page-eyebrow">DOCTOR PROFILE</p>
                 <h2>{{ selected_doctor.doctor_name }}</h2>
-                <p><span class="id-pill">{{ selected_doctor.doctor_id }}</span> · {{ selected_doctor.department_name or 'Unassigned' }}</p>
+                <p><span class="id-pill">{{ selected_doctor.doctor_id }}</span> · {{ selected_doctor.department or 'Unassigned' }}</p>
             </div>
         </div>
         <div class="page-actions">
@@ -63,16 +63,10 @@
         <dl class="detail-grid">
             <div class="detail-item"><dt>Doctor ID</dt><dd class="id-pill">{{ selected_doctor.doctor_id }}</dd></div>
             <div class="detail-item"><dt>Doctor Name</dt><dd>{{ selected_doctor.doctor_name }}</dd></div>
-            <div class="detail-item"><dt>Department</dt><dd>{{ selected_doctor.department_name or 'Not assigned' }}</dd></div>
-            <div class="detail-item"><dt>Specialization</dt><dd>{{ selected_doctor.specialization or 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Department</dt><dd>{{ selected_doctor.department or 'Not assigned' }}</dd></div>
             <div class="detail-item"><dt>Qualification</dt><dd>{{ selected_doctor.qualification or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Experience</dt><dd>{{ selected_doctor.experience or 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Phone</dt><dd>{{ selected_doctor.phone or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Email</dt><dd>{{ selected_doctor.email or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Consultation Fees</dt><dd>{{ selected_doctor.consultation_fees or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Available Days</dt><dd>{{ selected_doctor.available_days or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Available Time</dt><dd>{{ selected_doctor.available_time or 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Availability</dt><dd><span class="badge badge-{{ 'success' if selected_doctor.availability_label == 'Available' else 'neutral' }}">{{ selected_doctor.availability_label }}</span></dd></div>
         </dl>
     </div>
     <div class="card-header" style="border-top: 1px solid var(--border-light);">
@@ -119,21 +113,11 @@
                             {% endfor %}
                         </select>
                     </div>
-                    {% for field, label, db_field in [('specialization','Specialization','specialization'),('qualification','Qualification','qualification'),('experience','Experience','experience_years'),('phone','Phone','contact_no'),('email','Email','email'),('consultation_fees','Consultation Fees','consultation_fees'),('available_days','Available Days','available_days'),('available_time','Available Time','available_time')] %}
+                    {% for field, label, db_field in [('qualification','Qualification','qualification'),('experience','Experience','experience_years'),('phone','Phone','contact_no')] %}
                         {% if db_field in doc_cols %}
                         <div class="form-group"><label>{{ label }}</label><input name="{{ field }}" class="form-control" value="{{ selected_doctor[field] or '' }}"></div>
                         {% endif %}
                     {% endfor %}
-                    {% if has_avail_col %}
-                    <div class="form-group">
-                        <label>Availability</label>
-                        <select name="availability" class="form-control">
-                            <option value="Available" {% if selected_doctor.availability_label == 'Available' %}selected{% endif %}>Available</option>
-                            <option value="On Leave" {% if selected_doctor.availability_label == 'On Leave' %}selected{% endif %}>On Leave</option>
-                            <option value="Unavailable" {% if selected_doctor.availability_label == 'Unavailable' %}selected{% endif %}>Unavailable</option>
-                        </select>
-                    </div>
-                    {% endif %}
                     {% if has_status_col %}
                     <div class="form-group">
                         <label>Account Status</label>
@@ -250,14 +234,9 @@
                         </select>
                     </div>
                     <div class="form-group"><label>Initial Password <span class="req">*</span></label><input name="password" type="password" class="form-control" minlength="6" required placeholder="Min. 6 characters"></div>
-                    <div class="form-group"><label>Specialization</label><input name="specialization" class="form-control" placeholder="e.g. Cardiology"></div>
                     <div class="form-group"><label>Qualification</label><input name="qualification" class="form-control" placeholder="e.g. MBBS, MD"></div>
                     <div class="form-group"><label>Phone Number</label><input name="phone" type="tel" class="form-control" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile"></div>
-                    <div class="form-group"><label>Email</label><input name="email" type="email" class="form-control" placeholder="doctor@anukrama.org"></div>
                     <div class="form-group"><label>Experience</label><input name="experience" class="form-control" placeholder="e.g. 8 years"></div>
-                    <div class="form-group"><label>Consultation Fees</label><input name="consultation_fees" class="form-control" placeholder="e.g. 500"></div>
-                    <div class="form-group"><label>Available Days</label><input name="available_days" class="form-control" placeholder="Mon - Sat"></div>
-                    <div class="form-group"><label>Available Time</label><input name="available_time" class="form-control" placeholder="09:00 AM - 05:00 PM"></div>
                 </div>
                 <p class="form-hint" style="margin-top:10px;">Only columns existing in your current MySQL <code>doctors</code> table are saved; no schema changes are performed automatically.</p>
             </div>
